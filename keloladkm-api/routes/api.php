@@ -11,7 +11,9 @@ use App\Http\Controllers\FinancialAccountController;
 use App\Http\Controllers\FinancialTransactionController;
 use App\Http\Controllers\InventoryItemController;
 use App\Http\Controllers\KajianEventController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OfficialLetterController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\QurbanParticipantController;
 use App\Http\Controllers\RoomBookingController;
 use App\Models\AuditLog;
@@ -34,6 +36,12 @@ Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1
 Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 Route::get('me', [AuthController::class, 'me'])->middleware('auth:sanctum');
 
+// Payment gateway (Midtrans closed loop)
+Route::post('payments/snap-token', [PaymentController::class, 'snapToken'])
+    ->middleware(['auth:sanctum', 'throttle:10,1']);
+Route::post('midtrans/webhook', [MidtransWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1');
+
 // ── Protected (auth:sanctum) ──
 Route::middleware('auth:sanctum')->group(function () {
     // 1. Financial & Budgets
@@ -46,7 +54,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // 2. Donations & ZISWAF
     Route::middleware('role:super_admin|bendahara|admin_keuangan|relawan')->group(function () {
         Route::apiResource('donation-campaigns', DonationCampaignController::class)->except(['index']);
-        Route::apiResource('donor-records', DonorRecordController::class);
+        // Volunteers may record and update donation proof entries, but
+        // deleting financial records requires treasurer-level roles.
+        Route::apiResource('donor-records', DonorRecordController::class)->except(['destroy']);
+        Route::delete('donor-records/{donorRecord}', [DonorRecordController::class, 'destroy'])
+            ->middleware('role:super_admin|ketua_dkm|wakil_ketua|bendahara|admin_keuangan');
         Route::apiResource('qurban-participants', QurbanParticipantController::class);
         Route::patch('qurban-participants/{participant}/toggle-distributed', [QurbanParticipantController::class, 'toggleDistributed']);
     });
