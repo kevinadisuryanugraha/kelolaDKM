@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BudgetPlanController;
 use App\Http\Controllers\CMSArticleController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationCampaignController;
 use App\Http\Controllers\DonorRecordController;
 use App\Http\Controllers\FinancialAccountController;
@@ -77,17 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('audit-logs/{log}', [AuditLogController::class, 'show']);
     });
 
-    // 8. General Dashboard overview (accessible by any authenticated user)
-    Route::get('dashboard/overview', function () {
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'total_transactions' => FinancialTransaction::count(),
-                'total_donations' => DonorRecord::sum('amount'),
-                'total_campaigns' => DonationCampaign::count(),
-                'total_inventory' => InventoryItem::count(),
-                'recent_audit_logs' => AuditLog::latest()->take(10)->get(),
-            ],
-        ]);
-    });
+    // 8. General Dashboard overview (accessible by any authenticated user,
+    //    payload scoped by role inside DashboardController)
+    Route::get('dashboard/overview', [DashboardController::class, 'overview']);
 });

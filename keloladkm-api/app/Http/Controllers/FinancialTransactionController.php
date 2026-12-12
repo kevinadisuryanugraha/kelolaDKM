@@ -78,6 +78,14 @@ class FinancialTransactionController extends BaseApiController
 
     public function publicIndex()
     {
-        return $this->ok(FinancialTransaction::where('status', 'Approved')->latest()->take(50)->get());
+        // Public transparency endpoint — whitelist fields only so internal /
+        // sensitive columns (status, recorded_by, user_id, receipt) never leak.
+        return $this->ok(
+            FinancialTransaction::query()
+                ->where('status', 'Approved')
+                ->latest()
+                ->take(50)
+                ->get(['ref_number', 'date', 'type', 'account_name', 'description', 'amount', 'category'])
+        );
     }
 }

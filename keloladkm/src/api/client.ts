@@ -74,6 +74,10 @@ export const createRoomBooking = (data: any) =>
 export const getKajianEvents = () =>
   api.get('/kajian-events').then(r => r.data);
 
+// Public (no auth) — transparency endpoints
+export const getPublicTransactions = () =>
+  api.get('/financial-transactions/public').then(r => r.data);
+
 export const createKajianEvent = (data: any) =>
   api.post('/kajian-events', data).then(r => r.data);
 

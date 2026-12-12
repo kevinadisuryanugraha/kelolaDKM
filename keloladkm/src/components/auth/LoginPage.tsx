@@ -77,11 +77,11 @@ export const LoginPage: React.FC = () => {
       }
       throw new Error('Fallback to local authentication');
     } catch (err: any) {
-      // Find if email matches known demo account or valid credentials
-      const matchedDemo = demoAccounts.find((d) => d.email.toLowerCase() === email.toLowerCase());
-      
-      // If credentials match standard demo password or known account, allow simulation login
-      if (matchedDemo || password === 'password123' || isDemoModeEnabled()) {
+      // SECURITY: mock/simulation login is ONLY allowed when demo mode is
+      // explicitly enabled (dev server or VITE_DEMO_MODE=true). It must never
+      // run in production — a failed API login must always surface an error.
+      if (isDemoModeEnabled()) {
+        const matchedDemo = demoAccounts.find((d) => d.email.toLowerCase() === email.toLowerCase());
         const mockUser = {
           id: 1,
           name: matchedDemo ? matchedDemo.name : 'Pengurus DKM',
@@ -92,7 +92,7 @@ export const LoginPage: React.FC = () => {
         login('mock_token_demo_authenticated', mockUser);
         showToast(`Selamat datang, ${mockUser.name}! Berhasil masuk ke BackOffice DKM.`, 'success');
       } else {
-        setError(err?.response?.data?.message || 'Kredensial tidak valid. Pastikan email dan kata sandi benar, atau klik salah satu Akun Pengurus DKM di atas.');
+        setError(err?.response?.data?.message || 'Kredensial tidak valid. Pastikan email dan kata sandi benar, atau hubungi admin DKM.');
       }
     } finally {
       setLoading(false);
@@ -146,7 +146,9 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Demo Selector — always available for testing & live preview */}
+          {/* Quick Demo Selector — only visible when demo mode is enabled.
+              NEVER rendered in production: the account list must not leak. */}
+          {isDemoModeEnabled() && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -177,6 +179,7 @@ export const LoginPage: React.FC = () => {
               })}
             </div>
           </div>
+          )}
 
           {/* Professional Error Alert */}
           {error && (

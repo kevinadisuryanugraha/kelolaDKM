@@ -1,21 +1,57 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { MASJID_INFO } from '../../data/mockData';
-import { Download, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { fetchPublicTransactions, PublicDataSource } from '../../api/publicDataService';
+import { Download, TrendingUp, TrendingDown, DollarSign, WifiOff, Database, Radio } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
 import { SimpleChart } from '../common/SimpleChart';
 import { GlassCard } from '../common/GlassCard';
 import { DataTable, DataTableColumn } from '../common/DataTable';
 import { FinancialTransaction } from '../../types';
 
+const PROVENANCE_LABEL: Record<PublicDataSource, { text: string; icon: React.ReactNode; className: string }> = {
+  [PublicDataSource.Api]: {
+    text: 'Realtime dari Server',
+    icon: <Radio className="w-3 h-3" />,
+    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+  },
+  [PublicDataSource.Cache]: {
+    text: 'Snapshot Cache (terakhir berhasil)',
+    icon: <Database className="w-3 h-3" />,
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
+  },
+  [PublicDataSource.Unavailable]: {
+    text: 'Data sementara tidak tersedia',
+    icon: <WifiOff className="w-3 h-3" />,
+    className: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30',
+  },
+};
+
 export const PublicFinancialReport: React.FC = () => {
-  const { transactions, openExportModal, accounts } = useApp();
+  const { openExportModal } = useApp();
   const [chartType, setChartType] = useState<'bar' | 'area'>('bar');
+  // Transparency data comes ONLY from the public endpoint (or its last cached
+  // snapshot) — never from the dashboard context, whose initial state is mock
+  // data. Mock figures presented as real mosque finances are forbidden here.
+  const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
+  const [source, setSource] = useState<PublicDataSource>(PublicDataSource.Unavailable);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicTransactions().then(({ transactions: tx, source: src }) => {
+      if (cancelled) return;
+      setTransactions(tx);
+      setSource(src);
+      setIsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const totalMasuk = transactions.filter((t) => t.type === 'Masuk').reduce((acc, t) => acc + t.amount, 0);
   const totalKeluar = transactions.filter((t) => t.type === 'Keluar').reduce((acc, t) => acc + t.amount, 0);
-  const totalSaldo = accounts.reduce((sum, a) => (a.type === 'Aset' ? sum + Number(a.balance) : sum), 0) || MASJID_INFO.stats.totalKas;
+  const totalSaldo = MASJID_INFO.stats.totalKas;
 
   // Aggregate the trend chart from real transactions (last 7 days with data).
   const chartData = (() => {
@@ -74,6 +110,18 @@ export const PublicFinancialReport: React.FC = () => {
 
   return (
     <div className="space-y-12 pb-16">
+      {/* Data provenance badge — honesty about the data source is the point
+          of this page. Never present stale/mock data as realtime figures. */}
+      <div className="flex items-center justify-center -mt-6">
+        <span
+          data-testid="provenance-badge"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold ${PROVENANCE_LABEL[source].className}`}
+        >
+          {PROVENANCE_LABEL[source].icon}
+          {isLoading ? 'Memuat data kas…' : PROVENANCE_LABEL[source].text}
+        </span>
+      </div>
+
       {/* Header Banner */}
       <PageHeader
         badgeKey="pages.financial.badge"
