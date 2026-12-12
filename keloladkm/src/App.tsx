@@ -1,5 +1,5 @@
-import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, useSearchParams } from 'react-router-dom';
+import React, { useEffect, lazy, Suspense, useRef } from 'react';
+import { BrowserRouter, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { HeaderNavbar } from './components/common/HeaderNavbar';
 import { Footer } from './components/common/Footer';
@@ -7,6 +7,8 @@ import { ExportModal } from './components/common/ExportModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastContainer } from './components/common/ToastContainer';
 import { I18nProvider } from './i18n/I18nContext';
+import { PATH_TO_SUB, SECTION_META, DASHBOARD_META, buildCanonicalPath } from './lib/routes';
+import { usePageMeta } from './hooks/usePageMeta';
 
 import { MobileBottomBar } from './components/common/MobileBottomBar';
 
@@ -36,34 +38,101 @@ const PageFallback = ({ label = 'Halaman' }: { label?: string }) => (
   </div>
 );
 
-/** Bi-directional sync between URL search params and AppContext state */
-const URLSync: React.FC = () => {
+/**
+ * Bidirectional sync between canonical URL paths and AppContext state.
+ *
+ * - Path → state: deep links (/kajian) and browser back/forward set the
+ *   active section; legacy ?tab=&sub= URLs are normalized (replace) once.
+ * - State → path: UI navigation (setPublicSubTab) pushes the canonical path
+ *   so every section is shareable and the back button stays inside the site.
+ */
+const RouteSync: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { activeAppTab, publicSubTab, dashboardSubTab, setActiveAppTab, setPublicSubTab, setDashboardSubTab } = useApp();
-  const [searchParams, setSearchParams] = useSearchParams();
+  // Snapshot of the state values last applied FROM a path (by effect 1).
+  // Effect 2 uses it to tell "state changed because the path changed" from
+  // "state changed because the user clicked" — otherwise the two effects
+  // ping-pong navigate each other on mount.
+  const pathAppliedRef = useRef('');
+  // Canonical path effect 1 just programmatically navigated to (legacy
+  // redirects / unknown-path normalization). Effect 2 must not act while a
+  // programmatic navigation is still settling through intermediate commits.
+  const pendingNavRef = useRef<string | null>(null);
+  // Effect 2's first run sees the state from BEFORE effect 1 applied the
+  // deep-linked path (same-commit stale closure) — it must never navigate.
+  const firstStateSyncRef = useRef(true);
 
-  // 1. Sync URL -> App state (on browser navigation)
+  // 1. Path (and legacy search params) → App state
   useEffect(() => {
-    const urlTab = searchParams.get('tab');
-    const urlSub = searchParams.get('sub');
+    const applyFromPath = (tab: string, sub: string) => {
+      if (activeAppTab === tab && publicSubTab === sub) return;
+      pathAppliedRef.current = `${tab}|${sub}`;
+      if (activeAppTab !== tab) setActiveAppTab(tab);
+      if (publicSubTab !== sub) setPublicSubTab(sub);
+    };
 
-    if (urlTab === 'dashboard' || urlTab === 'public') {
-      if (urlTab !== activeAppTab) setActiveAppTab(urlTab);
-      if (urlTab === 'dashboard' && urlSub && urlSub !== dashboardSubTab) setDashboardSubTab(urlSub);
-      if (urlTab === 'public' && urlSub && urlSub !== publicSubTab) setPublicSubTab(urlSub);
+    const params = new URLSearchParams(location.search);
+    const legacyTab = params.get('tab');
+    const legacySub = params.get('sub');
+
+    // Legacy query-param URL → canonical path (one-time replace redirect).
+    if (legacyTab || legacySub) {
+      if (legacyTab === 'dashboard' && legacySub) setDashboardSubTab(legacySub);
+      const target = buildCanonicalPath(legacyTab || 'public', legacySub || undefined);
+      pendingNavRef.current = target;
+      navigate(target, { replace: true });
+      return;
     }
-  }, [searchParams]);
 
-  // 2. Sync App state -> URL (on user click/navigation)
+    if (location.pathname === '/dashboard') {
+      if (pendingNavRef.current === '/dashboard') pendingNavRef.current = null;
+      if (activeAppTab !== 'dashboard') {
+        pathAppliedRef.current = 'dashboard|' + dashboardSubTab;
+        setActiveAppTab('dashboard');
+      }
+      return;
+    }
+
+    const sub = PATH_TO_SUB[location.pathname];
+    if (!sub) {
+      // Unknown path → normalize to public home (replace, no history spam).
+      pendingNavRef.current = '/';
+      navigate('/', { replace: true });
+      return;
+    }
+    if (pendingNavRef.current === location.pathname) pendingNavRef.current = null;
+
+    applyFromPath('public', sub);
+  }, [location.pathname, location.search]);
+
+  // 2. App state → canonical path (push, so back/forward traverse sections)
   useEffect(() => {
-    const currentSub = activeAppTab === 'dashboard' ? dashboardSubTab : publicSubTab;
-    const urlTab = searchParams.get('tab');
-    const urlSub = searchParams.get('sub');
-
-    if (urlTab !== activeAppTab || urlSub !== currentSub) {
-      setSearchParams({ tab: activeAppTab, sub: currentSub }, { replace: true });
+    if (firstStateSyncRef.current) {
+      firstStateSyncRef.current = false;
+      return;
     }
-  }, [activeAppTab, publicSubTab, dashboardSubTab]);
+    if (pendingNavRef.current) return; // programmatic navigation still settling
+    const snapshot = `${activeAppTab}|${publicSubTab}`;
+    if (snapshot === pathAppliedRef.current) {
+      pathAppliedRef.current = '';
+      return; // this state change came from the path, not from a user click
+    }
+    const canonical = buildCanonicalPath(activeAppTab, publicSubTab);
+    if (location.pathname !== canonical) navigate(canonical);
+  }, [activeAppTab, publicSubTab]);
 
+  return null;
+};
+
+/** Per-section <title> + meta description. */
+const MetaSync: React.FC = () => {
+  const { activeAppTab, publicSubTab } = useApp();
+  const meta =
+    activeAppTab === 'dashboard'
+      ? DASHBOARD_META
+      : SECTION_META[publicSubTab] ?? SECTION_META.home;
+  usePageMeta(meta.title, meta.description);
   return null;
 };
 
@@ -127,18 +196,23 @@ const MainAppContent: React.FC = () => {
   );
 };
 
+export const AppShell = () => (
+  <ErrorBoundary>
+    <I18nProvider>
+      <AppProvider>
+        <RouteSync />
+        <MetaSync />
+        <MainAppContent />
+        <ToastContainer />
+      </AppProvider>
+    </I18nProvider>
+  </ErrorBoundary>
+);
+
 export default function App() {
   return (
-    <ErrorBoundary>
-      <I18nProvider>
-        <BrowserRouter>
-          <AppProvider>
-            <URLSync />
-            <MainAppContent />
-            <ToastContainer />
-          </AppProvider>
-        </BrowserRouter>
-      </I18nProvider>
-    </ErrorBoundary>
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
   );
 }
