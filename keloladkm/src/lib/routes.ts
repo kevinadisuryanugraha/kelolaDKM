@@ -11,19 +11,37 @@ export const SUB_TO_PATH: Record<string, string> = {
   prayer_times: '/jadwal-sholat',
   kajian: '/kajian',
   donation: '/donasi',
+  donation_checkout: '/donasi/bayar',
   financial_report: '/laporan-kas',
+  document_export: '/unduh',
   about: '/tentang',
   organization: '/struktur',
   staff: '/pengurus',
   zakat_calculator: '/zakat',
+  zakat_payment: '/zakat/bayar',
   news: '/berita',
   faq_contact: '/faq-kontak',
+  privacy: '/kebijakan-privasi',
   login: '/login',
 };
 
 export const PATH_TO_SUB: Record<string, string> = Object.fromEntries(
   Object.entries(SUB_TO_PATH).map(([sub, path]) => [path, sub]),
 );
+
+/**
+ * Pages that exist as real routes but must never be indexed or linked from the
+ * navigation block: the checkout steps and the export preview carry either
+ * personal data or a transient document selection, so a search result for them
+ * would land on an empty page.
+ */
+export const NON_INDEXABLE_PATHS = new Set([
+  '/login',
+  '/dashboard',
+  '/donasi/bayar',
+  '/zakat/bayar',
+  '/unduh',
+]);
 
 export const DASHBOARD_PATH = '/dashboard';
 
@@ -51,7 +69,22 @@ export const SECTION_META: Record<string, { title: string; description: string }
   },
   donation: {
     title: 'Donasi & Infaq Online — Masjid Jami Nurul Iman',
-    description: 'Salurkan infaq, sedekah, dan wakaf melalui QRIS dan rekening resmi DKM Masjid Jami Nurul Iman. Transparan dan akuntabel.',
+    description: 'Salurkan infaq, sedekah, dan wakaf melalui rekening resmi DKM Masjid Jami Nurul Iman. Transparan dan akuntabel.',
+  },
+  donation_checkout: {
+    title: 'Formulir Donasi — Masjid Jami Nurul Iman',
+    description:
+      'Formulir donasi, infaq, dan wakaf DKM Masjid Jami Nurul Iman: pilih program, nominal, dan rekening resmi tujuan.',
+  },
+  document_export: {
+    title: 'Unduh Dokumen & Laporan — Masjid Jami Nurul Iman',
+    description:
+      'Pratinjau dan unduh dokumen resmi DKM Masjid Jami Nurul Iman dalam format PDF, Excel, atau CSV.',
+  },
+  zakat_payment: {
+    title: 'Tunaikan Zakat — Masjid Jami Nurul Iman',
+    description:
+      'Halaman penunaian zakat fitrah, zakat mal, fidyah, dan infaq DKM Masjid Jami Nurul Iman dengan rekening resmi.',
   },
   financial_report: {
     title: 'Laporan Kas Transparan — Masjid Jami Nurul Iman',
@@ -80,6 +113,11 @@ export const SECTION_META: Record<string, { title: string; description: string }
   faq_contact: {
     title: 'Download Dokumen, FAQ & Kontak DKM — Masjid Jami Nurul Iman',
     description: 'Unduh dokumen resmi, baca FAQ layanan masjid, dan hubungi Sekretariat DKM Masjid Jami Nurul Iman.',
+  },
+  privacy: {
+    title: 'Kebijakan Privasi & Data Pribadi — Masjid Jami Nurul Iman',
+    description:
+      'Data apa yang disimpan KelolaDKM Masjid Jami Nurul Iman, siapa yang dapat melihat, berapa lama disimpan, dan cara meminta akses, koreksi, atau penghapusan data pribadi.',
   },
   login: {
     title: 'Masuk KelolaDKM — BackOffice DKM',

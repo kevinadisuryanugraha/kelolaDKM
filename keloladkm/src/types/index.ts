@@ -65,6 +65,8 @@ export interface FinancialTransaction {
   status: 'Pending' | 'Approved' | 'Rejected';
   receiptUrl?: string;
   refNumber: string;
+  /** True while the record exists only in this browser (offline queue). */
+  pendingSync?: boolean;
 }
 
 export interface BudgetPlan {
@@ -101,6 +103,8 @@ export interface DonorRecord {
   status: 'Verifikasi' | 'Diterima' | 'Ditolak';
   proofUrl?: string;
   isAnonymous?: boolean;
+  /** True while the record exists only in this browser (offline queue). */
+  pendingSync?: boolean;
 }
 
 export interface ZakatCalculation {

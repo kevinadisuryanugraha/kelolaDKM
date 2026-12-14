@@ -12,7 +12,7 @@ export const FormInput: React.FC<FormInputProps> = ({ label, error, monospace, c
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <label htmlFor={inputId} className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
           {label}
         </label>
       )}
@@ -21,7 +21,7 @@ export const FormInput: React.FC<FormInputProps> = ({ label, error, monospace, c
         className={cn(
           'w-full px-4 py-2.5 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700',
           'rounded-2xl text-xs focus:ring-2 focus:ring-emerald-500 outline-none text-slate-900 dark:text-white',
-          'placeholder:text-slate-400 dark:placeholder:text-slate-500',
+          'placeholder:text-slate-600 dark:text-slate-300 dark:placeholder:text-slate-400',
           monospace && 'font-mono',
           error && 'border-rose-300 dark:border-rose-700 focus:ring-rose-500',
           className
@@ -43,7 +43,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({ label, error, className,
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={selectId} className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <label htmlFor={selectId} className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
           {label}
         </label>
       )}
@@ -74,7 +74,7 @@ export const FormTextarea: React.FC<FormTextareaProps> = ({ label, error, classN
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={textareaId} className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <label htmlFor={textareaId} className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
           {label}
         </label>
       )}
@@ -83,7 +83,7 @@ export const FormTextarea: React.FC<FormTextareaProps> = ({ label, error, classN
         className={cn(
           'w-full p-4 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700',
           'rounded-2xl text-xs focus:ring-2 focus:ring-emerald-500 outline-none text-slate-900 dark:text-white',
-          'placeholder:text-slate-400 dark:placeholder:text-slate-500',
+          'placeholder:text-slate-600 dark:text-slate-300 dark:placeholder:text-slate-400',
           error && 'border-rose-300 dark:border-rose-700',
           className
         )}

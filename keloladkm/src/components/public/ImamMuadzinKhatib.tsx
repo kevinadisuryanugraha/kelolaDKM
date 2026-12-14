@@ -43,17 +43,17 @@ export const ImamMuadzinKhatib: React.FC = () => {
 
               <div className="pt-2">
                 <h3 className="font-bold text-lg text-slate-900 dark:text-white">{item.name}</h3>
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">{item.role}</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">{item.role}</p>
               </div>
 
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed text-left bg-slate-100/60 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-left bg-slate-100/60 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
                 {item.bio}
               </p>
             </div>
 
             <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-xs space-y-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-emerald-600" /> Jadwal Penugasan:
+              <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> Jadwal Penugasan:
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {item.dutyDays.map((day, dIdx) => (

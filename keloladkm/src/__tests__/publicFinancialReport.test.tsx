@@ -17,7 +17,8 @@ vi.mock('../context/AppContext', () => ({
       { id: 1, refNumber: 'MOCK/001', date: '2026-01-01', type: 'Masuk', description: 'MOCK DONASI DUMMY', amount: 99999999, category: 'Dummy', account: 'Kas' },
     ],
     accounts: [],
-    openExportModal: vi.fn(),
+    openExportDocument: vi.fn(),
+    setPublicSubTab: vi.fn(),
   }),
 }));
 
@@ -79,7 +80,7 @@ describe('PublicFinancialReport — data provenance must be honest', () => {
     render(<PublicFinancialReport />);
 
     await waitFor(() => {
-      expect(screen.getByText(/sementara tidak tersedia/i)).toBeTruthy();
+      expect(screen.getByText(/belum dapat dimuat/i)).toBeTruthy();
     });
     // The mock dataset that lives in AppContext must never leak to the public page.
     expect(screen.queryByText('MOCK DONASI DUMMY')).toBeNull();

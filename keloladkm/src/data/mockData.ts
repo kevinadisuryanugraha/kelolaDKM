@@ -18,9 +18,13 @@ export const MASJID_INFO = {
   address: 'Jl. Gunuk V No.8, RT.8/RW.3, Pejaten Timur, Pasar Minggu, Kota Jakarta Selatan, DKI Jakarta 12510',
   phone: '(021) 781-4920 / 0812-8888-9900',
   email: 'dkm@masjidnuruliman-pejaten.or.id',
-  website: 'https://masjidnuruliman-pejaten.or.id',
+  // Live deployment. The old value (masjidnuruliman-pejaten.or.id) has no DNS
+  // record, so every WhatsApp receipt footer linked jamaah to a dead site.
+  website: 'https://keloladkm.pages.dev',
+  // Amil ZISWAF WhatsApp. Previously the donation and zakat pages sent
+  // confirmations to a hardcoded 0812-9876-5432, i.e. to a stranger.
+  whatsappAmil: '0812-8888-9900',
   qrisMerchantName: 'MASJID JAMI NURUL IMAN PEJATEN',
-  qrisNMID: 'ID1023948571203',
   bankAccounts: [
     { bank: 'Bank Syariah Indonesia (BSI)', accountNumber: '711-2233-445', accountName: 'DKM Masjid Jami Nurul Iman - Kas Operasional & Infaq' },
     { bank: 'Bank Syariah Indonesia (BSI)', accountNumber: '788-9900-112', accountName: 'DKM Masjid Jami Nurul Iman - ZISWAF' }

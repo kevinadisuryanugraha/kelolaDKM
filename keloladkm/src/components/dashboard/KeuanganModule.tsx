@@ -39,7 +39,7 @@ interface BankReconcileItem {
 }
 
 export const KeuanganModule: React.FC = () => {
-  const { transactions, addTransaction, approveTransaction, accounts, budgets, openExportModal, showToast } = useApp();
+  const { transactions, addTransaction, approveTransaction, accounts, budgets, openExportDocument, showToast } = useApp();
 
   const [activeTab, setActiveTab] = useState<string>('kas');
   const [isCreateTxView, setIsCreateTxView] = useState(false);
@@ -74,10 +74,12 @@ export const KeuanganModule: React.FC = () => {
     }
   ]);
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const coaObj = accounts.find((c) => c.code === accountCode);
-    addTransaction({
+    // The context decides what may be claimed about this write: saved on the
+    // server, queued locally, or rejected. No success toast here.
+    await addTransaction({
       date: new Date().toISOString().slice(0, 10),
       type,
       accountCode,
@@ -89,7 +91,6 @@ export const KeuanganModule: React.FC = () => {
     });
     setIsCreateTxView(false);
     setDescription('');
-    showToast('Transaksi kas baru berhasil dicatat dan masuk status Pending Approval', 'success');
   };
 
   const handleSyncBank = (id: string) => {
@@ -100,7 +101,9 @@ export const KeuanganModule: React.FC = () => {
           : item
       )
     );
-    showToast('Rekonsiliasi saldo bank berhasil disinkronkan dengan mutasi mutakhir', 'success');
+    // Reconciliation here only relabels rows in this browser; no bank feed is
+    // connected, so the message must not claim the bank confirmed anything.
+    showToast('Baris ditandai "Matched" di perangkat ini saja. Tidak ada koneksi mutasi bank, jadi cocokkan manual dengan rekening koran.', 'warning');
   };
 
   // ────────── Generate Double-Entry Journal Rows ──────────
@@ -160,7 +163,7 @@ export const KeuanganModule: React.FC = () => {
   // ────────── Column definitions ──────────
 
   const txColumns: DataTableColumn<FinancialTransaction>[] = [
-    { key: 'refNumber', header: 'Ref ID', className: 'font-mono text-slate-500 font-bold whitespace-nowrap' },
+    { key: 'refNumber', header: 'Ref ID', className: 'font-mono text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap' },
     { key: 'date', header: 'Tanggal', className: 'font-semibold whitespace-nowrap' },
     {
       key: 'accountCode',
@@ -168,7 +171,7 @@ export const KeuanganModule: React.FC = () => {
       render: (tx) => (
         <>
           <span className="font-bold text-slate-900 dark:text-slate-100">{tx.accountCode}</span>
-          <span className="text-[10px] text-slate-400 block font-medium truncate max-w-[140px]">{tx.accountName}</span>
+          <span className="text-[10px] text-slate-600 dark:text-slate-300 block font-medium truncate max-w-[140px]">{tx.accountName}</span>
         </>
       )
     },
@@ -178,21 +181,28 @@ export const KeuanganModule: React.FC = () => {
       header: 'Jumlah (Rp)',
       className: 'font-mono font-bold whitespace-nowrap',
       render: (tx) => (
-        <span className={tx.type === 'Masuk' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+        <span className={tx.type === 'Masuk' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
           {tx.type === 'Masuk' ? '+' : '-'} Rp {tx.amount.toLocaleString('id-ID')}
         </span>
       )
     },
-    { key: 'recordedBy', header: 'Oleh', className: 'text-slate-500 font-medium whitespace-nowrap' },
+    { key: 'recordedBy', header: 'Oleh', className: 'text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap' },
     {
       key: 'status',
       header: 'Status Approval',
       className: 'text-center whitespace-nowrap',
       render: (tx) => (
-        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-          tx.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20'
-        }`}>
-          {tx.status}
+        <span className="inline-flex flex-col items-center gap-1">
+          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+            tx.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/20'
+          }`}>
+            {tx.status}
+          </span>
+          {tx.pendingSync && (
+            <span className="px-2 py-0.5 rounded-full border border-rose-400 bg-rose-50 text-[10px] font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200">
+              Belum tersinkron
+            </span>
+          )}
         </span>
       )
     },
@@ -229,13 +239,13 @@ export const KeuanganModule: React.FC = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => { approveTransaction(tx.id); showToast('Transaksi berhasil di-approve', 'success'); }}
-              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold rounded-xl shadow-xs"
+              onClick={() => { void approveTransaction(tx.id); }}
+              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-700 text-white text-[10px] font-bold rounded-xl shadow-xs"
             >
               Approve
             </motion.button>
           ) : (
-            tx.type !== 'Masuk' && <CheckCircle className="w-4 h-4 text-emerald-600" />
+            tx.type !== 'Masuk' && <CheckCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           )}
         </div>
       )
@@ -243,7 +253,7 @@ export const KeuanganModule: React.FC = () => {
   ];
 
   const coaColumns: DataTableColumn<FinancialAccount>[] = [
-    { key: 'code', header: 'Kode COA', className: 'font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap' },
+    { key: 'code', header: 'Kode COA', className: 'font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap' },
     { key: 'name', header: 'Nama Akun / Rekening Buku Besar', className: 'font-bold text-slate-900 dark:text-slate-100' },
     {
       key: 'type',
@@ -263,14 +273,14 @@ export const KeuanganModule: React.FC = () => {
   ];
 
   const journalColumns: DataTableColumn<JournalRow>[] = [
-    { key: 'refNumber', header: 'Ref Jurnal', className: 'font-mono text-slate-500 font-bold whitespace-nowrap' },
+    { key: 'refNumber', header: 'Ref Jurnal', className: 'font-mono text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap' },
     { key: 'date', header: 'Tanggal', className: 'font-semibold whitespace-nowrap' },
     {
       key: 'accountCode',
       header: 'Kode & Nama Akun',
       render: (j) => (
         <div>
-          <span className="font-bold font-mono text-emerald-600 dark:text-emerald-400">{j.accountCode}</span>
+          <span className="font-bold font-mono text-emerald-700 dark:text-emerald-400">{j.accountCode}</span>
           <span className="text-slate-900 dark:text-white font-medium text-xs ml-2">{j.accountName}</span>
         </div>
       )
@@ -297,9 +307,9 @@ export const KeuanganModule: React.FC = () => {
       render: (r) => (
         <div>
           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Landmark className="w-4 h-4 text-emerald-600" /> {r.bankName}
+            <Landmark className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> {r.bankName}
           </div>
-          <div className="text-[11px] text-slate-500 font-mono">No. {r.accountNumber} • {r.accountName}</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">No. {r.accountNumber} • {r.accountName}</div>
         </div>
       )
     },
@@ -312,7 +322,7 @@ export const KeuanganModule: React.FC = () => {
     {
       key: 'bankBalance',
       header: 'Saldo Rekening Bank',
-      className: 'font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap',
+      className: 'font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap',
       render: (r) => `Rp ${r.bankBalance.toLocaleString('id-ID')}`
     },
     {
@@ -321,14 +331,14 @@ export const KeuanganModule: React.FC = () => {
       className: 'text-center whitespace-nowrap',
       render: (r) => (
         <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-full text-[10px] font-bold border border-emerald-500/20 inline-flex items-center gap-1">
-          <ShieldCheck className="w-3 h-3 text-emerald-600" /> {r.status} (Selisih Rp 0)
+          <ShieldCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> {r.status} (Selisih Rp 0)
         </span>
       )
     },
     {
       key: 'lastSynced',
       header: 'Terakhir Dihubungkan',
-      className: 'text-xs text-slate-500 font-mono whitespace-nowrap'
+      className: 'text-xs text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap'
     },
     {
       key: 'actions',
@@ -341,7 +351,7 @@ export const KeuanganModule: React.FC = () => {
           onClick={() => handleSyncBank(r.id)}
           className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 flex items-center gap-1 mx-auto"
         >
-          <RefreshCw className="w-3 h-3 text-emerald-600" /> Sync Bank
+          <RefreshCw className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Sync Bank
         </motion.button>
       )
     }
@@ -357,16 +367,16 @@ export const KeuanganModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             onClick={() => setIsCreateTxView(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 shadow-xs transition-all w-fit"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 shadow-xs transition-all w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Buku Kas & Jurnal</span>
           </button>
 
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <span>Keuangan</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">Formulir Pencatatan Transaksi Kas Baru</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">Formulir Pencatatan Transaksi Kas Baru</span>
           </div>
         </div>
 
@@ -376,10 +386,10 @@ export const KeuanganModule: React.FC = () => {
           <GlassCard className="lg:col-span-7 p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>
             <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
               <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                <FileText className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
                 <span>Formulir Pencatatan Transaksi Kas DKM</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Catat penerimaan infaq/donasi atau pengeluaran operasional masjid secara resmi berstandar akuntansi syariah.
               </p>
             </div>
@@ -397,11 +407,11 @@ export const KeuanganModule: React.FC = () => {
                     }}
                     className={`py-3.5 px-4 rounded-2xl text-xs font-bold transition-all border flex items-center justify-center gap-2 ${
                       type === 'Masuk'
-                        ? 'bg-emerald-600 text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
+                        ? 'bg-emerald-700 text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
                         : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-500/40'
                     }`}
                   >
-                    <CheckCircle2 className={`w-4 h-4 ${type === 'Masuk' ? 'text-white' : 'text-emerald-600'}`} />
+                    <CheckCircle2 className={`w-4 h-4 ${type === 'Masuk' ? 'text-white' : 'text-emerald-700 dark:text-emerald-400'}`} />
                     <span>Kas Masuk (Penerimaan Infaq / ZIS)</span>
                   </button>
 
@@ -457,7 +467,7 @@ export const KeuanganModule: React.FC = () => {
                   Nominal Transaksi (Rupiah) *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 font-bold">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-600 dark:text-slate-300 font-bold">
                     Rp
                   </div>
                   <input
@@ -470,8 +480,8 @@ export const KeuanganModule: React.FC = () => {
                     required
                   />
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 font-semibold">
-                  Terbilang: <span className="font-mono text-emerald-600 dark:text-emerald-400">Rp {amount.toLocaleString('id-ID')}</span>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 font-semibold">
+                  Terbilang: <span className="font-mono text-emerald-700 dark:text-emerald-400">Rp {amount.toLocaleString('id-ID')}</span>
                 </p>
               </div>
 
@@ -495,7 +505,7 @@ export const KeuanganModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCreateTxView(false)}
-                  className="px-5 py-3 text-slate-500 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
+                  className="px-5 py-3 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
                 >
                   Batal
                 </button>
@@ -517,14 +527,14 @@ export const KeuanganModule: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <GlassCard className="p-6 space-y-4" glow="emerald" hoverEffect={false}>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-emerald-600" />
+                <PieChart className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Simulasi Entri Jurnal Berpasangan (Double-Entry)</span>
               </h3>
 
               <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-500 font-medium">Jenis Jurnal:</span>
-                  <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] ${type === 'Masuk' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
+                  <span className="text-slate-600 dark:text-slate-300 font-medium">Jenis Jurnal:</span>
+                  <span className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] ${type === 'Masuk' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600'}`}>
                     {type === 'Masuk' ? 'Penerimaan Kas (Debit Kas)' : 'Pengeluaran Kas (Kredit Kas)'}
                   </span>
                 </div>
@@ -534,14 +544,14 @@ export const KeuanganModule: React.FC = () => {
                     <span className="font-bold text-slate-800 dark:text-slate-200">
                       {type === 'Masuk' ? '[101.1] Kas Utama & Bank (Debit)' : `[${accountCode}] ${selectedCoa?.name || 'Beban Operasional'} (Debit)`}
                     </span>
-                    <span className="font-bold text-emerald-600">Rp {amount.toLocaleString('id-ID')}</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">Rp {amount.toLocaleString('id-ID')}</span>
                   </div>
 
                   <div className="flex justify-between bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
                     <span className="font-bold text-slate-800 dark:text-slate-200">
                       {type === 'Masuk' ? `[${accountCode}] ${selectedCoa?.name || 'Pendapatan'} (Kredit)` : '[101.1] Kas Utama & Bank (Kredit)'}
                     </span>
-                    <span className="font-bold text-slate-500">Rp {amount.toLocaleString('id-ID')}</span>
+                    <span className="font-bold text-slate-600 dark:text-slate-300">Rp {amount.toLocaleString('id-ID')}</span>
                   </div>
                 </div>
 
@@ -562,10 +572,10 @@ export const KeuanganModule: React.FC = () => {
       <GlassCard className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
         <div>
           <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <DollarSign className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <DollarSign className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             <span>Modul Akuntansi & Pembukuan Kas DKM</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5">
             Sistem akuntansi berpasangan (*double-entry*), COA, Jurnal Umum, Buku Besar, Anggaran RAB & Rekonsiliasi Bank.
           </p>
         </div>
@@ -575,7 +585,7 @@ export const KeuanganModule: React.FC = () => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setIsCreateTxView(true)}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-2 transition-all"
+            className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-2 transition-all"
           >
             <Plus className="w-4 h-4 text-white" />
             <span>Catat Transaksi Kas</span>
@@ -584,10 +594,10 @@ export const KeuanganModule: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => openExportModal('Laporan Akuntansi & Jurnal Umum DKM', transactions)}
+            onClick={() => openExportDocument('Laporan Akuntansi & Jurnal Umum DKM', transactions)}
             className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 border border-slate-200 dark:border-slate-700 transition-all"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
+            <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <span>Export Laporan</span>
           </motion.button>
         </div>
@@ -602,7 +612,7 @@ export const KeuanganModule: React.FC = () => {
           <div className="p-5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">Buku Transaksi Kas Utama</h3>
-              <p className="text-xs text-slate-500">Catatan penerimaan infaq/donasi & pengeluaran operasional DKM</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">Catatan penerimaan infaq/donasi & pengeluaran operasional DKM</p>
             </div>
             <span className="text-xs font-mono font-bold px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-slate-700">
               {transactions.length} Records
@@ -617,7 +627,7 @@ export const KeuanganModule: React.FC = () => {
         <GlassCard className="p-6 space-y-4" glow="emerald" hoverEffect={false}>
           <div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Chart of Accounts (COA) Standard DKM</h3>
-            <p className="text-xs text-slate-500">Bagan akun standar akuntansi masjid untuk Aset, Penerimaan, dan Pengeluaran</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">Bagan akun standar akuntansi masjid untuk Aset, Penerimaan, dan Pengeluaran</p>
           </div>
           <DataTable columns={coaColumns} data={accounts} keyField="code" minWidth="w-full min-w-[650px]" />
         </GlassCard>
@@ -629,7 +639,7 @@ export const KeuanganModule: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">Jurnal Umum & Buku Besar (*Double-Entry*)</h3>
-              <p className="text-xs text-slate-500">Catatan pencatatan berpasangan Debit dan Kredit otomatis sesuai prinsip akuntansi syariah</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">Catatan pencatatan berpasangan Debit dan Kredit otomatis sesuai prinsip akuntansi syariah</p>
             </div>
             <span className="text-xs font-mono font-bold px-3 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-lg border border-emerald-500/20">
               {journalRows.length} Journal Entries
@@ -645,19 +655,19 @@ export const KeuanganModule: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <PieChart className="w-5 h-5 text-emerald-600" /> Rencana Anggaran Biaya (RAB) vs Realisasi 2026
+                <PieChart className="w-5 h-5 text-emerald-700 dark:text-emerald-400" /> Rencana Anggaran Biaya (RAB) vs Realisasi 2026
               </h3>
-              <p className="text-xs text-slate-500">Monitoring daya serap anggaran program operasional dan pembangunan DKM</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">Monitoring daya serap anggaran program operasional dan pembangunan DKM</p>
             </div>
             <div className="flex items-center gap-4 text-xs font-mono">
               <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                <span className="text-slate-500 block text-[10px]">Total Anggaran:</span>
+                <span className="text-slate-600 dark:text-slate-300 block text-[10px]">Total Anggaran:</span>
                 <span className="font-bold text-slate-900 dark:text-white text-sm">
                   Rp {budgets.reduce((sum, b) => sum + b.allocatedAmount, 0).toLocaleString('id-ID')}
                 </span>
               </div>
               <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 rounded-xl border border-emerald-200 dark:border-emerald-800">
-                <span className="text-emerald-600 dark:text-emerald-400 block text-[10px]">Total Terpakai:</span>
+                <span className="text-emerald-700 dark:text-emerald-400 block text-[10px]">Total Terpakai:</span>
                 <span className="font-bold text-emerald-700 dark:text-emerald-300 text-sm">
                   Rp {budgets.reduce((sum, b) => sum + b.usedAmount, 0).toLocaleString('id-ID')}
                 </span>
@@ -672,7 +682,7 @@ export const KeuanganModule: React.FC = () => {
                 <div key={bg.id} className="p-5 bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 shadow-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold">
                     <span className="text-slate-900 dark:text-white text-sm">{bg.category}</span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono text-emerald-700 dark:text-emerald-400">
                       Realisasi: Rp {bg.usedAmount.toLocaleString('id-ID')} / Target RAB: Rp {bg.allocatedAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
@@ -685,9 +695,9 @@ export const KeuanganModule: React.FC = () => {
                       className="bg-emerald-500 h-full rounded-full"
                     />
                   </div>
-                  <div className="flex justify-between items-center text-[11px] text-slate-500 font-semibold">
+                  <div className="flex justify-between items-center text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
                     <span>Periode Anggaran: {bg.period}</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{p}% Daya Serap Terpakai</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">{p}% Daya Serap Terpakai</span>
                   </div>
                 </div>
               );
@@ -701,9 +711,9 @@ export const KeuanganModule: React.FC = () => {
         <GlassCard className="p-6 space-y-4" glow="emerald" hoverEffect={false}>
           <div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-              <Landmark className="w-5 h-5 text-emerald-600" /> Rekonsiliasi Bank & Kas Masjid
+              <Landmark className="w-5 h-5 text-emerald-700 dark:text-emerald-400" /> Rekonsiliasi Bank & Kas Masjid
             </h3>
-            <p className="text-xs text-slate-500">Pencocokan saldo catatan internal pembukuan DKM dengan saldo rill rekening bank perbankan syariah</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">Pencocokan saldo catatan internal pembukuan DKM dengan saldo rill rekening bank perbankan syariah</p>
           </div>
           <DataTable columns={reconcileColumns} data={reconcileList} keyField="id" minWidth="w-full min-w-[700px]" />
         </GlassCard>

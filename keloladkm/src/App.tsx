@@ -3,7 +3,7 @@ import { BrowserRouter, useSearchParams, useLocation, useNavigate } from 'react-
 import { AppProvider, useApp } from './context/AppContext';
 import { HeaderNavbar } from './components/common/HeaderNavbar';
 import { Footer } from './components/common/Footer';
-import { ExportModal } from './components/common/ExportModal';
+import { ExportDocumentPage } from './components/common/ExportDocumentPage';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastContainer } from './components/common/ToastContainer';
 import { I18nProvider } from './i18n/I18nContext';
@@ -21,22 +21,65 @@ const PrayerTimesPage = lazy(() => import('./components/public/PrayerTimesPage')
 const KajianSchedulePage = lazy(() => import('./components/public/KajianSchedulePage').then(m => ({ default: m.KajianSchedulePage })));
 const DonationPublicPage = lazy(() => import('./components/public/DonationPublicPage').then(m => ({ default: m.DonationPublicPage })));
 const ZakatCalculatorPage = lazy(() => import('./components/public/ZakatCalculatorPage').then(m => ({ default: m.ZakatCalculatorPage })));
+const DonationCheckoutPage = lazy(() => import('./components/public/DonationCheckoutPage').then(m => ({ default: m.DonationCheckoutPage })));
+const ZakatPaymentPage = lazy(() => import('./components/public/ZakatPaymentPage').then(m => ({ default: m.ZakatPaymentPage })));
 const PublicFinancialReport = lazy(() => import('./components/public/PublicFinancialReport').then(m => ({ default: m.PublicFinancialReport })));
 const NewsArticlePage = lazy(() => import('./components/public/NewsArticlePage').then(m => ({ default: m.NewsArticlePage })));
 const DownloadsFAQContactPage = lazy(() => import('./components/public/DownloadsFAQContactPage').then(m => ({ default: m.DownloadsFAQContactPage })));
+const PrivacyPolicyPage = lazy(() => import('./components/public/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const LoginPage = lazy(() => import('./components/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 
 // Dashboard — lazy loaded
 const DashboardMain = lazy(() => import('./components/dashboard/DashboardMain').then(m => ({ default: m.DashboardMain })));
 
+/**
+ * Placeholder height matters: with a short fallback the footer was painted
+ * inside the first viewport and then shoved down when the lazy page chunk
+ * resolved — that produced CLS 0.16 on the home page. A viewport-tall
+ * placeholder keeps the footer below the fold in both states, so the swap
+ * happens outside the visible area.
+ */
 const PageFallback = ({ label = 'Halaman' }: { label?: string }) => (
-  <div className="min-h-[60vh] flex items-center justify-center">
+  <div className="min-h-screen flex items-center justify-center">
     <div className="text-center space-y-3">
       <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-      <p className="text-sm text-slate-500 font-medium">Memuat {label}...</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">Memuat {label}...</p>
     </div>
   </div>
 );
+
+/**
+ * Warm the public page chunks right after first paint. Without this the user
+ * stares at the fallback until the chunk arrives, and every route change in
+ * the first seconds re-triggers the fallback→content swap.
+ */
+const useChunkPrefetch = () => {
+  useEffect(() => {
+    const loads = [
+      () => import('./components/public/PublicHome'),
+      () => import('./components/public/PrayerTimesPage'),
+      () => import('./components/public/KajianSchedulePage'),
+      () => import('./components/public/DonationPublicPage'),
+      () => import('./components/public/PublicFinancialReport'),
+      () => import('./components/public/AboutSection'),
+      () => import('./components/public/OrganizationStructure'),
+      () => import('./components/public/ImamMuadzinKhatib'),
+      () => import('./components/public/ZakatCalculatorPage'),
+      () => import('./components/public/DonationCheckoutPage'),
+      () => import('./components/public/ZakatPaymentPage'),
+      () => import('./components/public/NewsArticlePage'),
+      () => import('./components/public/DownloadsFAQContactPage'),
+      () => import('./components/public/PrivacyPolicyPage'),
+      () => import('./components/auth/LoginPage'),
+    ];
+    const idle = (cb: () => void) => {
+      const ric = (window as unknown as { requestIdleCallback?: (fn: () => void) => number }).requestIdleCallback;
+      if (typeof ric === 'function') ric(cb);
+      else window.setTimeout(cb, 200);
+    };
+    idle(() => { loads.forEach((load) => { void load(); }); });
+  }, []);
+};
 
 /**
  * Bidirectional sync between canonical URL paths and AppContext state.
@@ -137,19 +180,22 @@ const MetaSync: React.FC = () => {
 };
 
 const MainAppContent: React.FC = () => {
-  const { activeAppTab, publicSubTab, exportModalData, isAuthenticated, setActiveAppTab, setPublicSubTab } = useApp();
+  const { activeAppTab, publicSubTab, isAuthenticated, authReady, setActiveAppTab, setPublicSubTab } = useApp();
 
-  // Auth guard: the dashboard requires an authenticated session.
+  // Auth guard: the dashboard requires an authenticated session. It must wait
+  // for the cookie restore to settle, otherwise a reload on /dashboard bounces
+  // to /login before `getMe()` has answered.
   useEffect(() => {
+    if (!authReady) return;
     if (activeAppTab === 'dashboard' && !isAuthenticated) {
       setActiveAppTab('public');
       setPublicSubTab('login');
     }
-  }, [activeAppTab, isAuthenticated, setActiveAppTab, setPublicSubTab]);
+  }, [activeAppTab, authReady, isAuthenticated, setActiveAppTab, setPublicSubTab]);
 
-  // Avoid flashing the dashboard before the redirect above takes effect.
   if (activeAppTab === 'dashboard' && !isAuthenticated) {
-    return null;
+    // Restoring the session: hold the page instead of flashing the guard.
+    return <PageFallback label={authReady ? 'Halaman' : 'Sesi'} />;
   }
 
   // Dedicated standalone Login Page without HeaderNavbar or Footer
@@ -175,10 +221,16 @@ const MainAppContent: React.FC = () => {
             {publicSubTab === 'prayer_times' && <PrayerTimesPage />}
             {publicSubTab === 'kajian' && <KajianSchedulePage />}
             {publicSubTab === 'donation' && <DonationPublicPage />}
+            {publicSubTab === 'donation_checkout' && <DonationCheckoutPage />}
             {publicSubTab === 'zakat_calculator' && <ZakatCalculatorPage />}
+            {publicSubTab === 'zakat_payment' && <ZakatPaymentPage />}
+            {publicSubTab === 'document_export' && (
+              <ExportDocumentPage onBack={() => setPublicSubTab('financial_report')} backLabel="Kembali ke laporan kas" />
+            )}
             {publicSubTab === 'financial_report' && <PublicFinancialReport />}
             {publicSubTab === 'news' && <NewsArticlePage />}
             {publicSubTab === 'faq_contact' && <DownloadsFAQContactPage />}
+            {publicSubTab === 'privacy' && <PrivacyPolicyPage />}
           </Suspense>
         </main>
       ) : (
@@ -191,8 +243,19 @@ const MainAppContent: React.FC = () => {
 
       {activeAppTab === 'public' && <Footer />}
       {activeAppTab === 'public' && <MobileBottomBar />}
-      {exportModalData.isOpen && <ExportModal />}
     </div>
+  );
+};
+
+const AppShellInner = () => {
+  useChunkPrefetch();
+  return (
+    <>
+      <RouteSync />
+      <MetaSync />
+      <MainAppContent />
+      <ToastContainer />
+    </>
   );
 };
 
@@ -200,10 +263,7 @@ export const AppShell = () => (
   <ErrorBoundary>
     <I18nProvider>
       <AppProvider>
-        <RouteSync />
-        <MetaSync />
-        <MainAppContent />
-        <ToastContainer />
+        <AppShellInner />
       </AppProvider>
     </I18nProvider>
   </ErrorBoundary>

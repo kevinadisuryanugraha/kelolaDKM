@@ -136,7 +136,7 @@ export const WebsiteCMSModule: React.FC = () => {
   const handleSaveBanner = (e: React.FormEvent) => {
     e.preventDefault();
     setRunningText(runningTextDraft);
-    showToast('Pengaturan Website CMS & Running Text berhasil diperbarui!', 'success');
+    showToast('Running text diperbarui di perangkat ini. Belum ada endpoint server untuk menyimpannya.', 'warning');
   };
 
   const filteredArticles = articles.filter((a) => {
@@ -156,16 +156,16 @@ export const WebsiteCMSModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             onClick={() => setIsEditorView(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 shadow-xs transition-all w-fit"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 shadow-xs transition-all w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Manajemen Berita CMS</span>
           </button>
 
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <span>Website CMS</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">
               {editingArticleId ? 'Edit Rilis Berita & Artikel' : 'Tulis Artikel & Berita Baru'}
             </span>
           </div>
@@ -177,10 +177,10 @@ export const WebsiteCMSModule: React.FC = () => {
           <GlassCard className="lg:col-span-7 p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>
             <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
               <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                <FileText className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
                 <span>{editingArticleId ? 'Studio Pengeditan Artikel' : 'Studio Penulisan Artikel Baru'}</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Tulis naskah dakwah, maklumat DKM, atau dokumentasi kegiatan masjid untuk dipublikasikan langsung ke jamaah.
               </p>
             </div>
@@ -294,10 +294,10 @@ export const WebsiteCMSModule: React.FC = () => {
                   id="fullPagePublishCheck"
                   checked={isPublished}
                   onChange={(e) => setIsPublished(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded"
+                  className="w-4 h-4 text-emerald-700 dark:text-emerald-400 rounded"
                 />
                 <label htmlFor="fullPagePublishCheck" className="font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-                  Langsung publikasikan ke website portal jamaah (Status: <span className={isPublished ? 'text-emerald-600' : 'text-amber-600'}>{isPublished ? 'Published' : 'Draft Simpanan'}</span>)
+                  Langsung publikasikan ke website portal jamaah (Status: <span className={isPublished ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>{isPublished ? 'Published' : 'Draft Simpanan'}</span>)
                 </label>
               </div>
 
@@ -306,7 +306,7 @@ export const WebsiteCMSModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsEditorView(false)}
-                  className="px-5 py-3 text-slate-500 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
+                  className="px-5 py-3 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
                 >
                   Batal
                 </button>
@@ -328,7 +328,7 @@ export const WebsiteCMSModule: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <GlassCard className="p-6 space-y-4" glow="emerald" hoverEffect={false}>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center gap-2">
-                <Eye className="w-4 h-4 text-emerald-600" />
+                <Eye className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Pratinjau Tampilan Berita di Portal Jamaah</span>
               </h3>
 
@@ -347,17 +347,17 @@ export const WebsiteCMSModule: React.FC = () => {
                 </div>
 
                 <div className="p-4 space-y-2">
-                  <div className="text-[10px] text-slate-400 font-mono flex items-center justify-between">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-300 font-mono flex items-center justify-between">
                     <span>{date}</span>
                     <span>1 Pembaca</span>
                   </div>
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
                     {title || '[Judul Artikel Belum Diisi]'}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                     {summary || content || '[Teks ringkasan artikel akan tampil di sini...]'}
                   </p>
-                  <div className="pt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <div className="pt-2 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                     <User className="w-3 h-3" />
                     <span>{author}</span>
                   </div>
@@ -376,10 +376,10 @@ export const WebsiteCMSModule: React.FC = () => {
       <GlassCard className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
         <div>
           <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <Globe className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <Globe className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             <span>Website CMS & Media Content Studio</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
             Kelola Rilis Berita, Artikel Dakwah, Pengumuman Resmi & Running Text Website Masjid Tanpa Coding
           </p>
         </div>
@@ -416,7 +416,7 @@ export const WebsiteCMSModule: React.FC = () => {
           {/* Filter and Search Bar */}
           <GlassCard className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
             <div className="flex items-center gap-2 w-full sm:w-80 bg-slate-100/80 dark:bg-slate-800/80 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700">
-              <Search className="w-4 h-4 text-slate-400" />
+              <Search className="w-4 h-4 text-slate-600 dark:text-slate-300" />
               <input
                 type="text"
                 placeholder="Cari artikel, judul, atau penulis..."
@@ -434,7 +434,7 @@ export const WebsiteCMSModule: React.FC = () => {
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     selectedCategoryFilter === cat
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                      : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {cat}
@@ -480,7 +480,7 @@ export const WebsiteCMSModule: React.FC = () => {
 
                   {/* Body Content */}
                   <div className="p-5 space-y-2.5">
-                    <div className="text-[11px] text-slate-400 flex items-center justify-between font-medium">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between font-medium">
                       <span>{art.date}</span>
                       <span className="flex items-center gap-1"><Eye className="w-3 h-3 text-amber-500" /> {art.views} Pembaca</span>
                     </div>
@@ -489,12 +489,12 @@ export const WebsiteCMSModule: React.FC = () => {
                       {art.title}
                     </h3>
 
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                       {art.summary}
                     </p>
 
-                    <div className="pt-2 text-[11px] text-slate-400 flex items-center gap-1 font-medium">
-                      <User className="w-3.5 h-3.5 text-emerald-600" />
+                    <div className="pt-2 text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
+                      <User className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       <span className="truncate">{art.author}</span>
                     </div>
                   </div>
@@ -505,7 +505,7 @@ export const WebsiteCMSModule: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => openEditEditor(art)}
-                      className="p-2 text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-xs font-bold flex items-center gap-1"
+                      className="p-2 text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-xs font-bold flex items-center gap-1"
                       title="Edit Artikel"
                     >
                       <Edit className="w-3.5 h-3.5" />
@@ -516,8 +516,8 @@ export const WebsiteCMSModule: React.FC = () => {
                       onClick={() => togglePublishArticle(art.id)}
                       className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                         art.isPublished !== false
-                          ? 'text-amber-600 hover:bg-amber-500/10'
-                          : 'text-emerald-600 hover:bg-emerald-500/10'
+                          ? 'text-amber-700 dark:text-amber-400 hover:bg-amber-500/10'
+                          : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10'
                       }`}
                       title={art.isPublished !== false ? 'Ubah ke Draft' : 'Terbitkan Sekarang'}
                     >
@@ -531,7 +531,7 @@ export const WebsiteCMSModule: React.FC = () => {
                         setActiveAppTab('public');
                         setPublicSubTab('news');
                       }}
-                      className="p-2 text-slate-400 hover:text-blue-500 rounded-xl hover:bg-blue-500/10 transition-colors"
+                      className="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-500 rounded-xl hover:bg-blue-500/10 transition-colors"
                       title="Lihat Tampilan Publik"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -577,7 +577,7 @@ export const WebsiteCMSModule: React.FC = () => {
                   onChange={(e) => setRunningTextDraft(e.target.value)}
                   className="w-full p-3.5 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-mono text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none leading-relaxed"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">Teks ini tampil bergerak di bagian paling atas website untuk seluruh jamaah.</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Teks ini tampil bergerak di bagian paling atas website untuk seluruh jamaah.</p>
               </div>
 
               <div>
@@ -641,10 +641,10 @@ export const WebsiteCMSModule: React.FC = () => {
         <GlassCard className="p-6 sm:p-10 space-y-8" glow="emerald" hoverEffect={false}>
           <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
             <h3 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-600" />
+              <BookOpen className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
               <span>Petunjuk & Panduan Operasional CMS Berita untuk Pengurus DKM</span>
             </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
               Panduan praktis bagi Sekretariat & Divisi Media DKM Masjid Jami Nurul Iman dalam mengelola publikasi website secara mandiri.
             </p>
           </div>
@@ -652,7 +652,7 @@ export const WebsiteCMSModule: React.FC = () => {
           {/* Guide Steps */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div className="bg-slate-50 dark:bg-slate-800/60 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
-              <div className="w-7 h-7 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-xs">1</div>
+              <div className="w-7 h-7 bg-emerald-700 text-white rounded-full flex items-center justify-center font-bold text-xs">1</div>
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">Cara Menulis Berita / Artikel Baru</h4>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 1. Klik tombol <strong>"+ Tulis Artikel Baru"</strong> di kanan atas.<br />
@@ -664,7 +664,7 @@ export const WebsiteCMSModule: React.FC = () => {
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
-              <div className="w-7 h-7 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-xs">2</div>
+              <div className="w-7 h-7 bg-emerald-700 text-white rounded-full flex items-center justify-center font-bold text-xs">2</div>
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">Penggunaan Kategori Artikel yang Tepat</h4>
               <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 leading-relaxed">
                 <li>• 📖 <strong>Dakwah</strong>: Nasehat keislaman, kultum subuh, tadabbur Al-Qur'an & hadits.</li>
@@ -675,7 +675,7 @@ export const WebsiteCMSModule: React.FC = () => {
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
-              <div className="w-7 h-7 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-xs">3</div>
+              <div className="w-7 h-7 bg-emerald-700 text-white rounded-full flex items-center justify-center font-bold text-xs">3</div>
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">Mode Draft & Pratinjau (Preview)</h4>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 Jika artikel masih berupa draf naskah yang belum siap dibaca publik, nonaktifkan opsi <strong>"Diterbitkan"</strong> saat menyimpan. Artikel akan berstatus <strong>Draft</strong> dan hanya terlihat di dashboard pengurus.
@@ -683,7 +683,7 @@ export const WebsiteCMSModule: React.FC = () => {
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
-              <div className="w-7 h-7 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-xs">4</div>
+              <div className="w-7 h-7 bg-emerald-700 text-white rounded-full flex items-center justify-center font-bold text-xs">4</div>
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">Memperbarui Running Text Berjalan</h4>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 Gunakan tab <strong>"Running Text & Banner Hero"</strong> untuk mengubah pesan teks berjalan pada bilah teratas website (seperti mengingatkan infaq jumat, jadwal imam sholat, atau ajakan donasi).

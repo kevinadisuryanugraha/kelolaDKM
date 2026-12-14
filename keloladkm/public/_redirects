@@ -1,1 +1,9 @@
-/* /index.html 200
+# Cloudflare Pages redirects.
+#
+# A catch-all `/* /index.html 200` was here before. It silently defeated the
+# prerendered HTML: Pages evaluates redirect rules before static assets, so
+# /jadwal-sholat shipped the home page's <title>, canonical and <noscript>
+# content. Every public route now has a real directory with index.html, so the
+# only path that needs the SPA shell is the private dashboard.
+/dashboard /index.html 200
+/dashboard/* /index.html 200

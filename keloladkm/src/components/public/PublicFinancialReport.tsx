@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { MASJID_INFO } from '../../data/mockData';
 import { fetchPublicTransactions, PublicDataSource } from '../../api/publicDataService';
 import { Download, TrendingUp, TrendingDown, DollarSign, WifiOff, Database, Radio } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
@@ -14,22 +13,23 @@ const PROVENANCE_LABEL: Record<PublicDataSource, { text: string; icon: React.Rea
   [PublicDataSource.Api]: {
     text: 'Realtime dari Server',
     icon: <Radio className="w-3 h-3" />,
-    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+    className: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-600/40',
   },
   [PublicDataSource.Cache]: {
     text: 'Snapshot Cache (terakhir berhasil)',
     icon: <Database className="w-3 h-3" />,
-    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
+    // amber-700 on a 10% amber tint is 4.0:1 — below AA for 11px bold text.
+    className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-600/40',
   },
   [PublicDataSource.Unavailable]: {
-    text: 'Data sementara tidak tersedia',
+    text: 'Data belum dapat dimuat',
     icon: <WifiOff className="w-3 h-3" />,
-    className: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30',
+    className: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/40',
   },
 };
 
 export const PublicFinancialReport: React.FC = () => {
-  const { openExportModal } = useApp();
+  const { openExportDocument, setPublicSubTab } = useApp();
   const [chartType, setChartType] = useState<'bar' | 'area'>('bar');
   // Transparency data comes ONLY from the public endpoint (or its last cached
   // snapshot) — never from the dashboard context, whose initial state is mock
@@ -51,7 +51,19 @@ export const PublicFinancialReport: React.FC = () => {
 
   const totalMasuk = transactions.filter((t) => t.type === 'Masuk').reduce((acc, t) => acc + t.amount, 0);
   const totalKeluar = transactions.filter((t) => t.type === 'Keluar').reduce((acc, t) => acc + t.amount, 0);
-  const totalSaldo = MASJID_INFO.stats.totalKas;
+  // Saldo is the net of published transactions only. There is no hidden
+  // "known balance" we could print — inventing one would be a false claim.
+  const totalSaldo = totalMasuk - totalKeluar;
+  const hasData = source !== PublicDataSource.Unavailable && transactions.length > 0;
+  const rupiah = (value: number) => (hasData ? `Rp ${value.toLocaleString('id-ID')}` : '—');
+
+  // Period label follows the data instead of a hardcoded month.
+  const periodLabel = (() => {
+    const dates = transactions.map((t) => t.date).filter(Boolean).sort();
+    if (dates.length === 0) return 'Belum ada data terpublikasi';
+    const last = new Date(`${dates[dates.length - 1]}T00:00:00`);
+    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(last);
+  })();
 
   // Aggregate the trend chart from real transactions (last 7 days with data).
   const chartData = (() => {
@@ -83,7 +95,7 @@ export const PublicFinancialReport: React.FC = () => {
   })();
 
   const transactionColumns: DataTableColumn<FinancialTransaction>[] = [
-    { key: 'refNumber', header: 'Ref / No', className: 'font-mono text-slate-500 font-bold whitespace-nowrap' },
+    { key: 'refNumber', header: 'Ref / No', className: 'font-mono text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap' },
     { key: 'date', header: 'Tanggal', className: 'font-semibold whitespace-nowrap' },
     {
       key: 'category',
@@ -101,7 +113,7 @@ export const PublicFinancialReport: React.FC = () => {
       header: 'Jumlah (Rp)',
       className: 'text-right whitespace-nowrap',
       render: (tx) => (
-        <span className={`font-mono font-bold ${tx.type === 'Masuk' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+        <span className={`font-mono font-bold ${tx.type === 'Masuk' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
           {tx.type === 'Masuk' ? '+' : '-'} Rp {tx.amount.toLocaleString('id-ID')}
         </span>
       )
@@ -131,7 +143,10 @@ export const PublicFinancialReport: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => openExportModal('Laporan Keuangan Kas Masjid Publik Juli 2026', transactions)}
+            onClick={() => {
+              openExportDocument(`Laporan Keuangan Kas Masjid Publik ${periodLabel}`, transactions);
+              setPublicSubTab('document_export');
+            }}
             className="px-5 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-bold rounded-2xl text-xs shadow-xl flex items-center gap-2 transition-all border border-amber-300"
           >
             <Download className="w-4 h-4" />
@@ -144,24 +159,28 @@ export const PublicFinancialReport: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <GlassCard className="p-6 flex items-center justify-between" glow="emerald">
           <div className="space-y-1">
-            <span className="text-xs text-slate-500 font-semibold">Total Saldo Kas Utama</span>
-            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-wide">
-              Rp {totalSaldo.toLocaleString('id-ID')}
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold">Saldo Bersih (transaksi terpublikasi)</span>
+            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 font-mono tracking-wide">
+              {rupiah(totalSaldo)}
             </div>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">BSI & Kas Tunai Masjid</p>
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">
+              {hasData ? 'Masuk − keluar periode terpublikasi' : 'Menunggu data server'}
+            </p>
           </div>
-          <div className="p-3 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl border border-emerald-500/20">
+          <div className="p-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-2xl border border-emerald-500/20">
             <DollarSign className="w-6 h-6" />
           </div>
         </GlassCard>
 
         <GlassCard className="p-6 flex items-center justify-between" glow="slate">
           <div className="space-y-1">
-            <span className="text-xs text-slate-500 font-semibold">Total Pemasukan Bulan Ini</span>
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold">Total Pemasukan Bulan Ini</span>
             <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono tracking-wide">
-              Rp {totalMasuk.toLocaleString('id-ID')}
+              {rupiah(totalMasuk)}
             </div>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">+14% dari pekan lalu</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 font-bold">
+              {hasData ? `${transactions.filter((t) => t.type === 'Masuk').length} transaksi masuk` : 'Belum ada transaksi'}
+            </p>
           </div>
           <div className="p-3 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-2xl border border-blue-500/20">
             <TrendingUp className="w-6 h-6" />
@@ -170,11 +189,13 @@ export const PublicFinancialReport: React.FC = () => {
 
         <GlassCard className="p-6 flex items-center justify-between" glow="slate">
           <div className="space-y-1">
-            <span className="text-xs text-slate-500 font-semibold">Total Pengeluaran Bulan Ini</span>
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold">Total Pengeluaran Bulan Ini</span>
             <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono tracking-wide">
-              Rp {totalKeluar.toLocaleString('id-ID')}
+              {rupiah(totalKeluar)}
             </div>
-            <p className="text-[11px] text-slate-400">Operasional & Maintenance</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              {hasData ? `${transactions.filter((t) => t.type === 'Keluar').length} transaksi keluar` : 'Belum ada transaksi'}
+            </p>
           </div>
           <div className="p-3 bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-2xl border border-rose-500/20">
             <TrendingDown className="w-6 h-6" />
@@ -187,17 +208,17 @@ export const PublicFinancialReport: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="font-bold text-lg text-slate-900 dark:text-white">
-              Grafik Tren Pemasukan vs Pengeluaran Kas (Juli 2026)
+              Grafik Tren Pemasukan vs Pengeluaran Kas ({periodLabel})
             </h3>
-            <p className="text-xs text-slate-500 font-medium">Visualisasi komparasi arus kas masuk dan keluar masjid per hari</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Visualisasi komparasi arus kas masuk dan keluar masjid per hari</p>
           </div>
           <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 self-start sm:self-auto">
             <button
               onClick={() => setChartType('bar')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 chartType === 'bar'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
+                  ? 'bg-emerald-700 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400'
               }`}
             >
               📊 Diagram Batang
@@ -206,8 +227,8 @@ export const PublicFinancialReport: React.FC = () => {
               onClick={() => setChartType('area')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 chartType === 'area'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
+                  ? 'bg-emerald-700 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400'
               }`}
             >
               📈 Grafik Area
@@ -236,7 +257,7 @@ export const PublicFinancialReport: React.FC = () => {
           <h3 className="font-bold text-base text-slate-900 dark:text-white">
             Rincian Transaksi Kas Terbaru
           </h3>
-          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
             {transactions.length} Transaksi Tercatat
           </span>
         </div>

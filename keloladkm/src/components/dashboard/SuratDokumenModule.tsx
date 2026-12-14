@@ -23,7 +23,7 @@ import { GlassCard } from '../common/GlassCard';
 import { OfficialLetter } from '../../types';
 
 export const SuratDokumenModule: React.FC = () => {
-  const { letters, addLetter, openExportModal, showToast } = useApp();
+  const { letters, addLetter, openExportDocument, showToast } = useApp();
 
   const [activeTab, setActiveTab] = useState<'surat' | 'arsip'>('surat');
   const [isAddLetterView, setIsAddLetterView] = useState(false);
@@ -54,14 +54,13 @@ export const SuratDokumenModule: React.FC = () => {
     setIsAddLetterView(false);
     setSubject('');
     setSenderOrRecipient('');
-    showToast(`Surat ${type} dengan nomor ${letterNumber} berhasil diregistrasi!`, 'success');
   };
 
   const letterColumns: DataTableColumn<OfficialLetter>[] = [
     {
       key: 'letterNumber',
       header: 'Nomor Surat',
-      className: 'font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap text-[11px]'
+      className: 'font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-[11px]'
     },
     {
       key: 'type',
@@ -90,12 +89,12 @@ export const SuratDokumenModule: React.FC = () => {
     {
       key: 'date',
       header: 'Tanggal',
-      className: 'font-mono text-slate-500 font-bold whitespace-nowrap text-[11px]'
+      className: 'font-mono text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap text-[11px]'
     },
     {
       key: 'dispositionTo',
       header: 'Disposisi',
-      className: 'text-slate-500 font-medium text-xs whitespace-nowrap'
+      className: 'text-slate-600 dark:text-slate-300 font-medium text-xs whitespace-nowrap'
     },
     {
       key: 'status',
@@ -117,16 +116,16 @@ export const SuratDokumenModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             onClick={() => setIsAddLetterView(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 shadow-xs transition-all w-fit"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 shadow-xs transition-all w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Buku Agenda Persuratan</span>
           </button>
 
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <span>Persuratan</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">Registrasi Surat & Disposisi Baru</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">Registrasi Surat & Disposisi Baru</span>
           </div>
         </div>
 
@@ -139,7 +138,7 @@ export const SuratDokumenModule: React.FC = () => {
                 <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                 <span>Formulir Registrasi Surat Resmi DKM</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Catat surat masuk atau surat keluar resmi masjid, rekam nomor registrasi, perihal, dan alur disposisi.
               </p>
             </div>
@@ -256,7 +255,7 @@ export const SuratDokumenModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddLetterView(false)}
-                  className="px-5 py-3 text-slate-500 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
+                  className="px-5 py-3 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
                 >
                   Batal
                 </button>
@@ -287,25 +286,25 @@ export const SuratDokumenModule: React.FC = () => {
                   <span className="text-[10px] px-2.5 py-0.5 bg-blue-600 text-white font-bold rounded-full">
                     KOP RESMI DKM MASJID JAMI NURUL IMAN
                   </span>
-                  <div className="font-mono text-[11px] text-slate-500 mt-1">No. {letterNumber}</div>
+                  <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 mt-1">No. {letterNumber}</div>
                 </div>
 
                 <div className="space-y-2 text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Kategori:</span>
+                    <span className="text-slate-600 dark:text-slate-300">Kategori:</span>
                     <span className="font-bold text-blue-600">Surat {type}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">{type === 'Masuk' ? 'Pengirim:' : 'Tujuan:'}</span>
+                    <span className="text-slate-600 dark:text-slate-300">{type === 'Masuk' ? 'Pengirim:' : 'Tujuan:'}</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">{senderOrRecipient || '[Instansi / Pihak]'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block mb-0.5">Perihal:</span>
+                    <span className="text-slate-600 dark:text-slate-300 block mb-0.5">Perihal:</span>
                     <span className="font-bold text-slate-900 dark:text-white">{subject || '[Perihal Surat]'}</span>
                   </div>
                   <div className="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
-                    <span className="text-slate-500">Disposisi Ke:</span>
-                    <span className="font-bold text-emerald-600">{dispositionTo}</span>
+                    <span className="text-slate-600 dark:text-slate-300">Disposisi Ke:</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">{dispositionTo}</span>
                   </div>
                 </div>
               </div>
@@ -325,7 +324,7 @@ export const SuratDokumenModule: React.FC = () => {
             <FileText className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             <span>Modul Persuratan, Disposisi & Arsip Dokumen</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium">Registrasi Surat Masuk/Keluar, Lembar Disposisi, AD ART & Proposal</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Registrasi Surat Masuk/Keluar, Lembar Disposisi, AD ART & Proposal</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -345,7 +344,7 @@ export const SuratDokumenModule: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => openExportModal('Buku Agenda Persuratan DKM', letters)}
+            onClick={() => openExportDocument('Buku Agenda Persuratan DKM', letters)}
             className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-2xl text-xs font-bold flex items-center gap-2 border border-slate-200 dark:border-slate-700 transition-all"
           >
             <Download className="w-4 h-4 text-blue-600" />
@@ -388,13 +387,13 @@ export const SuratDokumenModule: React.FC = () => {
                   {doc.category}
                 </span>
                 <h4 className="font-bold text-xs text-slate-900 dark:text-white leading-snug">{doc.title}</h4>
-                <p className="text-[10px] text-slate-400 font-medium">Ukuran File: {doc.fileSize}</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">Ukuran File: {doc.fileSize}</p>
               </div>
 
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => openExportModal(`Unduh Arsip: ${doc.title}`, [doc])}
+                onClick={() => openExportDocument(`Unduh Arsip: ${doc.title}`, [doc])}
                 className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white text-xs font-bold rounded-2xl flex items-center justify-center gap-1.5 shadow-md"
               >
                 <Download className="w-3.5 h-3.5" />

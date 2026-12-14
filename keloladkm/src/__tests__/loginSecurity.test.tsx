@@ -25,6 +25,9 @@ vi.mock('../i18n/I18nContext', () => ({
 
 vi.mock('../api/client', () => ({
   login: apiLoginMock,
+  API_BASE_URL: 'http://localhost:8000/api',
+  // The status badge must be measurable; tests pin it to a known state.
+  checkBackendStatus: async () => 'offline',
 }));
 
 vi.mock('../lib/demoMode', () => ({
@@ -81,6 +84,21 @@ describe('LoginPage security — mock login must never bypass the API in product
     });
   });
 
+  it('PRODUCTION (demo disabled): unreachable API blames the network, not the password', async () => {
+    isDemoModeEnabledMock.mockReturnValue(false);
+    // Axios rejects network failures without a `response` object.
+    apiLoginMock.mockRejectedValue({ code: 'ERR_NETWORK', message: 'Network Error' });
+
+    render(<LoginPage />);
+    await fillAndSubmitAndWaitForSettle('bendahara@masjidnuruliman.or.id', 'password123');
+
+    await waitFor(() => {
+      expect(screen.getByText(/Server tidak merespons/i)).toBeTruthy();
+    });
+    expect(screen.queryByText(/Kredensial tidak valid/i)).toBeNull();
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
   it('PRODUCTION (demo disabled): unknown email + known demo password does NOT create a session', async () => {
     isDemoModeEnabledMock.mockReturnValue(false);
 
@@ -101,7 +119,8 @@ describe('LoginPage security — mock login must never bypass the API in product
     await waitFor(() => {
       expect(loginMock).toHaveBeenCalled();
     });
-    const [, user] = loginMock.mock.calls[0];
+    // login(user) — the session token is an HttpOnly cookie, never passed here.
+    const [user] = loginMock.mock.calls[0];
     expect(user.role).toBe('ketua_dkm');
   });
 

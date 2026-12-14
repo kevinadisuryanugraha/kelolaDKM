@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { MASJID_INFO } from '../../data/mockData';
-import { getUpcomingPrayer, TODAY_PRAYER_TIMES } from '../../utils/prayerTimes';
+import { getUpcomingPrayer, getTodayPrayerTimes } from '../../utils/prayerTimes';
 import {
   Moon,
   Sun,
@@ -29,6 +29,10 @@ export const HeaderNavbar: React.FC = () => {
   const { t, lang, setLang } = useI18n();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // The drawer is an in-flow disclosure panel, not a dialog: it pushes the page
+  // down instead of covering it, so no overlay, no scroll lock, no aria-modal.
+  const closeMobileMenu = React.useCallback(() => setIsMobileMenuOpen(false), []);
 
   // Dynamic Prayer Sync with Real Clock
   const [upcoming, setUpcoming] = useState(() => getUpcomingPrayer());
@@ -78,13 +82,13 @@ export const HeaderNavbar: React.FC = () => {
           <span className="text-emerald-400 font-bold flex items-center gap-1.5 shrink-0">
             <Building2 className="w-3.5 h-3.5" /> {MASJID_INFO.name} Pejaten Timur
           </span>
-          <span className="hidden md:inline text-slate-600">•</span>
-          <span className="hidden md:inline text-slate-400 font-mono">{MASJID_INFO.phone}</span>
+          <span className="hidden md:inline text-slate-600 dark:text-slate-300">•</span>
+          <span className="hidden md:inline text-slate-300 font-mono">{MASJID_INFO.phone}</span>
         </div>
 
         <div className="hidden sm:flex items-center gap-3 text-[11px] font-mono shrink-0">
-          <span className="text-slate-400 font-sans hidden md:inline">Jadwal Sholat:</span>
-          {TODAY_PRAYER_TIMES.slice(0, 5).map((p, i) => (
+          <span className="text-slate-300 font-sans hidden md:inline">Jadwal Sholat:</span>
+          {getTodayPrayerTimes().slice(0, 5).map((p, i) => (
             <React.Fragment key={p.name}>
               {i > 0 && <span className="text-slate-600">•</span>}
               <span className={p.name === upcoming.name ? 'text-emerald-400 font-bold' : 'text-slate-300'}>
@@ -105,14 +109,14 @@ export const HeaderNavbar: React.FC = () => {
           }}
           className="flex items-center gap-2.5 cursor-pointer group shrink-0"
         >
-          <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-emerald-500 transition-colors shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-lg shadow-sm group-hover:bg-emerald-500 transition-colors shrink-0">
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div className="flex flex-col">
             <h1 className="font-bold text-sm sm:text-base leading-tight text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
               {MASJID_INFO.name}
             </h1>
-            <span className="text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-medium whitespace-nowrap">
+            <span className="text-[10px] sm:text-[11px] text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap">
               Pejaten Timur, Jakarta Selatan
             </span>
           </div>
@@ -127,8 +131,8 @@ export const HeaderNavbar: React.FC = () => {
                 onClick={() => setPublicSubTab(item.id)}
                 className={`px-3.5 py-2 rounded-xl transition-all whitespace-nowrap ${
                   publicSubTab === item.id
-                    ? 'bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-bold shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
+                    ? 'bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
                 }`}
               >
                 {item.label}
@@ -137,7 +141,7 @@ export const HeaderNavbar: React.FC = () => {
 
             {/* Dropdown for Secondary Links */}
             <div className="relative group">
-              <button className="px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:bg-slate-100/60 dark:hover:bg-slate-800/60 flex items-center gap-1 font-semibold whitespace-nowrap">
+              <button className="px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/60 flex items-center gap-1 font-semibold whitespace-nowrap">
                 <span>{t('nav.more')}</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-70 group-hover:rotate-180 transition-transform" />
               </button>
@@ -148,7 +152,7 @@ export const HeaderNavbar: React.FC = () => {
                     onClick={() => setPublicSubTab(item.id)}
                     className={`w-full text-left px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                       publicSubTab === item.id
-                        ? 'bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-bold'
+                        ? 'bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-bold'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -185,7 +189,7 @@ export const HeaderNavbar: React.FC = () => {
             {activeAppTab === 'public' ? (
               <button
                 onClick={() => isAuthenticated ? setActiveAppTab('dashboard') : setPublicSubTab('login')}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0"
               >
                 <LayoutDashboard className="w-4 h-4 text-white" />
                 <span>{t('nav.dashboard')}</span>
@@ -204,8 +208,10 @@ export const HeaderNavbar: React.FC = () => {
           {/* Mobile Hamburger Toggle */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
             className="lg:hidden p-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
-            aria-label="Toggle Navigation Menu"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -213,16 +219,24 @@ export const HeaderNavbar: React.FC = () => {
       </div>
 
       {/* Mobile Drawer Overlay Backdrop */}
-      {isMobileMenuOpen && (
-        <div
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden transition-opacity"
-        />
-      )}
-
       {/* Mobile Drawer Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden relative z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 space-y-4 animate-in slide-in-from-top duration-200 shadow-xl max-h-[85vh] overflow-y-auto">
+        <div
+          id="mobile-nav-drawer"
+          aria-label="Menu navigasi"
+          className="lg:hidden relative z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 space-y-4 animate-in slide-in-from-top duration-200 shadow-xl"
+        >
+          <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-200/80 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300">
+              Menu {MASJID_INFO.systemName}
+            </span>
+            <button
+              onClick={closeMobileMenu}
+              className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            >
+              Tutup
+            </button>
+          </div>
           {/* Mobile System CTA Button */}
           {activeAppTab === 'public' ? (
             <button
@@ -230,7 +244,7 @@ export const HeaderNavbar: React.FC = () => {
                 setIsMobileMenuOpen(false);
                 isAuthenticated ? setActiveAppTab('dashboard') : setPublicSubTab('login');
               }}
-              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
+              className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-700 text-white text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all"
             >
               <LayoutDashboard className="w-4 h-4 text-white" />
               <span>Masuk KelolaDKM System</span>
@@ -253,7 +267,7 @@ export const HeaderNavbar: React.FC = () => {
           {activeAppTab === 'public' && (
             <>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2 px-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-2 px-1">
                   Navigasi Utama
                 </p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
@@ -266,7 +280,7 @@ export const HeaderNavbar: React.FC = () => {
                       }}
                       className={`p-2.5 rounded-xl text-left transition-colors font-semibold ${
                         publicSubTab === item.id
-                          ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                          ? 'bg-emerald-700 text-white font-bold shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -277,7 +291,7 @@ export const HeaderNavbar: React.FC = () => {
               </div>
 
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2 px-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-2 px-1">
                   Layanan & Informasi
                 </p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
@@ -290,7 +304,7 @@ export const HeaderNavbar: React.FC = () => {
                       }}
                       className={`p-2.5 rounded-xl text-left transition-colors font-semibold ${
                         publicSubTab === item.id
-                          ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                          ? 'bg-emerald-700 text-white font-bold shadow-xs'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >

@@ -78,16 +78,16 @@ export const AgendaEventModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             onClick={() => setIsAddEventView(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 shadow-xs transition-all w-fit"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 shadow-xs transition-all w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Kalender Agenda & Kajian</span>
           </button>
 
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <span>Agenda</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">Publikasi Agenda Taklim Baru</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">Publikasi Agenda Taklim Baru</span>
           </div>
         </div>
 
@@ -97,10 +97,10 @@ export const AgendaEventModule: React.FC = () => {
           <GlassCard className="lg:col-span-7 p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>
             <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
               <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                <Calendar className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
                 <span>Formulir Jadwal Kajian & Event Masjid</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Jadwalkan taklim, kajian rutin, seminar keislaman, dan peringatan hari besar Islam (PHBI) untuk disiarkan ke jamaah.
               </p>
             </div>
@@ -223,7 +223,7 @@ export const AgendaEventModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddEventView(false)}
-                  className="px-5 py-3 text-slate-500 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
+                  className="px-5 py-3 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
                 >
                   Batal
                 </button>
@@ -245,38 +245,38 @@ export const AgendaEventModule: React.FC = () => {
           <div className="lg:col-span-5 space-y-6">
             <GlassCard className="p-6 space-y-4" glow="emerald" hoverEffect={false}>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <Sparkles className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Pratinjau Kartu Jadwal Kajian Jamaah</span>
               </h3>
 
               <div className="bg-gradient-to-b from-emerald-500/10 to-transparent p-5 rounded-2xl border border-emerald-500/30 space-y-4 text-xs">
                 <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-700 text-white">
                     {category}
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-600 font-bold">{time}</span>
+                  <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold">{time}</span>
                 </div>
 
                 <div>
                   <h4 className="font-bold text-base text-slate-900 dark:text-white leading-snug">
                     {title || '[Judul Tema Kajian / Seminar]'}
                   </h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">
                     {description || 'Materi kajian keislaman terpadu di Masjid Jami Nurul Iman Pejaten Timur.'}
                   </p>
                 </div>
 
                 <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2 text-[11px]">
                   <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-emerald-600" />
+                    <User className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     <span className="font-bold text-slate-900 dark:text-white">{speaker || '[Nama Ustadz]'}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-emerald-600" />
+                    <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     <span className="font-mono text-slate-600 dark:text-slate-300">{date}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-emerald-600" />
+                    <MapPin className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     <span className="text-slate-600 dark:text-slate-300 truncate">{location}</span>
                   </div>
                 </div>
@@ -294,10 +294,10 @@ export const AgendaEventModule: React.FC = () => {
       <GlassCard className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
         <div>
           <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <Calendar className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             <span>Modul Agenda, Event & QR Check-In</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium">Kelola Event Kajian, Pendaftaran Online, QR Scanner Presensi & E-Sertifikat</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Kelola Event Kajian, Pendaftaran Online, QR Scanner Presensi & E-Sertifikat</p>
         </div>
 
         <motion.button
@@ -329,19 +329,19 @@ export const AgendaEventModule: React.FC = () => {
             <GlassCard key={event.id} className="p-6 space-y-4 flex flex-col justify-between" glow="emerald">
               <div>
                 <div className="flex justify-between items-start mb-2">
-                  <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] rounded-full border border-emerald-500/20">
+                  <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-[10px] rounded-full border border-emerald-500/20">
                     {event.category}
                   </span>
-                  <span className="text-xs font-mono text-slate-400">{event.date}</span>
+                  <span className="text-xs font-mono text-slate-600 dark:text-slate-300">{event.date}</span>
                 </div>
 
                 <h3 className="font-bold text-base text-slate-900 dark:text-white leading-snug">{event.title}</h3>
-                <p className="text-xs text-slate-500 mt-1">{event.speaker} ({event.speakerTitle})</p>
-                <p className="text-xs text-slate-400 mt-2 line-clamp-2">{event.description}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{event.speaker} ({event.speakerTitle})</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">{event.description}</p>
               </div>
 
               <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">{event.time}</span>
+                <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">{event.time}</span>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -361,7 +361,7 @@ export const AgendaEventModule: React.FC = () => {
                   }}
                   className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-emerald-500/30 transition-colors"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Broadcast WA</span>
                 </motion.button>
               </div>
@@ -373,12 +373,12 @@ export const AgendaEventModule: React.FC = () => {
       {/* Tab 2: Check-In QR */}
       {activeTab === 'checkin' && (
         <GlassCard className="p-8 text-center space-y-6 max-w-lg mx-auto" glow="emerald" hoverEffect={false}>
-          <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+          <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto text-emerald-700 dark:text-emerald-400">
             <QrCode className="w-10 h-10" />
           </div>
           <div>
             <h3 className="font-bold text-lg text-slate-900 dark:text-white">QR Code Scanner Presensi Kajian</h3>
-            <p className="text-xs text-slate-500 mt-1">Pindai QR kupon peserta untuk konfirmasi kehadiran otomatis</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Pindai QR kupon peserta untuk konfirmasi kehadiran otomatis</p>
           </div>
 
           <div className="space-y-3">
@@ -396,7 +396,7 @@ export const AgendaEventModule: React.FC = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={handleSimulateScan}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-2xl shadow-md transition-all"
+              className="w-full py-3 bg-emerald-700 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-md transition-all"
             >
               Verifikasi Presensi Kehadiran
             </motion.button>
@@ -420,7 +420,7 @@ export const AgendaEventModule: React.FC = () => {
         <GlassCard className="p-8 text-center space-y-4 max-w-lg mx-auto" glow="gold" hoverEffect={false}>
           <Award className="w-12 h-12 text-amber-500 mx-auto" />
           <h3 className="font-bold text-lg text-slate-900 dark:text-white">Generator E-Sertifikat Otomatis DKM</h3>
-          <p className="text-xs text-slate-500 leading-relaxed font-medium">
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
             Sertifikat digital otomatis diterbitkan untuk seluruh peserta pelatihan, seminar, atau kajian Masjid Nurul Iman.
           </p>
           <motion.button

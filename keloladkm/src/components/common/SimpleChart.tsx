@@ -13,6 +13,8 @@ interface SimpleChartProps {
   series: SimpleChartSeries[];
   formatValue?: (v: number) => string;
   formatAxis?: (v: number) => string;
+  /** Accessible name for the chart; screen readers announce the trend, not "graphic". */
+  ariaLabel?: string;
 }
 
 export const SimpleChart: React.FC<SimpleChartProps> = ({
@@ -26,6 +28,7 @@ export const SimpleChart: React.FC<SimpleChartProps> = ({
     if (v >= 1_000) return `Rp ${(v / 1_000).toFixed(0)}Rb`;
     return `Rp ${v}`;
   },
+  ariaLabel = 'Grafik pemasukan dan pengeluaran kas masjid',
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
@@ -67,7 +70,7 @@ export const SimpleChart: React.FC<SimpleChartProps> = ({
   return (
     <div className="w-full select-none">
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" style={{ height: 'auto' }} role="img">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full overflow-visible" style={{ height: 'auto' }} role="img" aria-label={ariaLabel}>
           <defs>
             <linearGradient id="emeraldGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#10b981" />
@@ -283,7 +286,7 @@ export const SimpleChart: React.FC<SimpleChartProps> = ({
             <div key={s.key} className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
               <span className="w-3.5 h-3.5 rounded-md shadow-sm" style={{ backgroundColor: s.color }} />
               <span>{s.label}</span>
-              <span className="font-mono text-slate-500 font-semibold">(Total: Rp {totalSeries.toLocaleString('id-ID')})</span>
+              <span className="font-mono text-slate-600 dark:text-slate-300 font-semibold">(Total: Rp {totalSeries.toLocaleString('id-ID')})</span>
             </div>
           );
         })}

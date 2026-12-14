@@ -20,11 +20,13 @@ import { useApp } from '../../context/AppContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { login as apiLogin } from '../../api/client';
 import { isDemoModeEnabled } from '../../lib/demoMode';
+import { useBackendStatus, BACKEND_STATUS_LABEL, BACKEND_STATUS_TONE } from '../../hooks/useBackendStatus';
+import { getUpcomingPrayer } from '../../utils/prayerTimes';
 import { UserRole } from '../../types';
 import { MASJID_INFO } from '../../data/mockData';
 
 export const LoginPage: React.FC = () => {
-  const { login, setPublicSubTab, setCurrentRole, showToast } = useApp();
+  const { login, setPublicSubTab, setCurrentRole, showToast, sessionExpired, dismissSessionExpired } = useApp();
   const { t } = useI18n();
 
   const [email, setEmail] = useState('');
@@ -33,6 +35,8 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedDemoRole, setSelectedDemoRole] = useState<UserRole>('ketua_dkm');
+  const backendStatus = useBackendStatus();
+  const nextPrayer = getUpcomingPrayer();
 
   // Mouse Parallax 3D tracking for interactive animation
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -71,8 +75,10 @@ export const LoginPage: React.FC = () => {
 
     try {
       const res = await apiLogin(email, password);
-      if (res && res.data && res.data.token) {
-        login(res.data.token, res.data.user);
+      // The session token arrives as an HttpOnly cookie; the body only carries
+      // the user profile. Never expect (or store) a token here.
+      if (res && res.data && res.data.user) {
+        login(res.data.user);
         return;
       }
       throw new Error('Fallback to local authentication');
@@ -89,10 +95,18 @@ export const LoginPage: React.FC = () => {
           role: matchedDemo ? matchedDemo.role : (selectedDemoRole || 'ketua_dkm')
         };
         setCurrentRole(mockUser.role as UserRole);
-        login('mock_token_demo_authenticated', mockUser);
+        login(mockUser);
         showToast(`Selamat datang, ${mockUser.name}! Berhasil masuk ke BackOffice DKM.`, 'success');
       } else {
-        setError(err?.response?.data?.message || 'Kredensial tidak valid. Pastikan email dan kata sandi benar, atau hubungi admin DKM.');
+        // No `response` means the request never reached the API (DNS, offline,
+        // timeout, CORS). Blaming the password there is a lie the visitor cannot
+        // act on — say what actually happened.
+        const unreachable = err?.code === 'ECONNABORTED' || err?.code === 'ERR_NETWORK' || !err?.response;
+        setError(
+          unreachable
+            ? 'Server tidak merespons. Periksa koneksi Anda, lalu coba lagi atau hubungi admin DKM.'
+            : err?.response?.data?.message || 'Kredensial tidak valid. Pastikan email dan kata sandi benar, atau hubungi admin DKM.',
+        );
       }
     } finally {
       setLoading(false);
@@ -109,14 +123,14 @@ export const LoginPage: React.FC = () => {
             onClick={() => setPublicSubTab('home')}
             className="flex items-center gap-3 cursor-pointer group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:bg-emerald-500 transition-all">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:bg-emerald-500 transition-all">
               <Building2 className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-base text-slate-900 dark:text-white tracking-tight leading-none">
                 KelolaDKM
               </span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-widest mt-0.5">
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-widest mt-0.5">
                 {MASJID_INFO.name}
               </span>
             </div>
@@ -124,7 +138,7 @@ export const LoginPage: React.FC = () => {
 
           <button
             onClick={() => setPublicSubTab('home')}
-            className="text-xs font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5 transition-colors sm:hidden"
+            className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5 transition-colors sm:hidden"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Beranda
           </button>
@@ -141,7 +155,7 @@ export const LoginPage: React.FC = () => {
             <h1 className="font-bold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight">
               {t('loginPage.heading')}
             </h1>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               {t('loginPage.roles')}
             </p>
           </div>
@@ -171,14 +185,37 @@ export const LoginPage: React.FC = () => {
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-[11px] truncate">{acc.name}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />}
                     </div>
-                    <span className="text-[10px] text-slate-400 font-medium truncate mt-0.5">{acc.desc}</span>
+                    <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate mt-0.5">{acc.desc}</span>
                   </button>
                 );
               })}
             </div>
           </div>
+          )}
+
+          {/* Session ended mid-action: say so instead of showing a blank form. */}
+          {sessionExpired && (
+            <div
+              role="status"
+              className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/80 rounded-2xl text-xs text-amber-900 dark:text-amber-200 shadow-sm space-y-1.5"
+            >
+              <div className="flex items-center gap-2 font-bold">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Sesi Anda telah berakhir</span>
+              </div>
+              <p className="text-[11px] leading-relaxed pl-6">
+                Masuk lagi untuk melanjutkan. Perubahan yang belum tersimpan tidak dapat dipulihkan.
+              </p>
+              <button
+                type="button"
+                onClick={dismissSessionExpired}
+                className="ml-6 text-[11px] font-bold underline underline-offset-2 hover:no-underline"
+              >
+                Tutup pemberitahuan
+              </button>
+            </div>
           )}
 
           {/* Professional Error Alert */}
@@ -192,7 +229,7 @@ export const LoginPage: React.FC = () => {
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>Autentikasi Tidak Berhasil</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-rose-600 dark:text-rose-300/90 pl-6">
+              <p className="text-[11px] leading-relaxed text-rose-700 dark:text-rose-300/90 pl-6">
                 {error}
               </p>
             </motion.div>
@@ -201,7 +238,7 @@ export const LoginPage: React.FC = () => {
           {/* Form Credentials */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 {t('loginPage.emailLabel')}
               </label>
               <input
@@ -216,13 +253,13 @@ export const LoginPage: React.FC = () => {
 
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   {t('loginPage.passwordLabel')}
                 </label>
                 <button
                   type="button"
                   onClick={() => showToast('Fitur reset kata sandi belum tersedia. Silakan hubungi admin DKM.', 'info')}
-                  className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
                 >
                   {t('loginPage.forgot')}
                 </button>
@@ -239,7 +276,9 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-pressed={showPassword}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-300 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-200"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -252,7 +291,7 @@ export const LoginPage: React.FC = () => {
               whileTap={{ scale: 0.99 }}
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-60 mt-4"
+              className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs shadow-lg flex items-center justify-center gap-2 transition-all disabled:opacity-60 mt-4"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -267,10 +306,10 @@ export const LoginPage: React.FC = () => {
 
           {/* Bottom Switch Link */}
           <div className="text-center pt-2">
-            <span className="text-xs text-slate-500 font-medium">{t('loginPage.publicQuestion')} </span>
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">{t('loginPage.publicQuestion')} </span>
             <button
               onClick={() => setPublicSubTab('home')}
-              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+              className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
             >
               {t('loginPage.backHome')}
             </button>
@@ -278,7 +317,7 @@ export const LoginPage: React.FC = () => {
         </motion.div>
 
         {/* Footer info */}
-        <div className="hidden sm:flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4 mt-auto">
+        <div className="hidden sm:flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4 mt-auto">
           <span>© 2026 {MASJID_INFO.name}</span>
           <span className="font-mono text-[10px]">KelolaDKM v2.4</span>
         </div>
@@ -300,7 +339,7 @@ export const LoginPage: React.FC = () => {
             y: mousePos.y * 40,
           }}
           transition={{ type: 'spring', stiffness: 80, damping: 20 }}
-          className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-emerald-400/20 dark:bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"
+          className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-emerald-400/20 dark:bg-emerald-700/10 rounded-full blur-3xl pointer-events-none"
         />
         <motion.div
           animate={{
@@ -324,12 +363,12 @@ export const LoginPage: React.FC = () => {
           whileHover={{ scale: 1.06, y: -4 }}
           className="absolute top-16 left-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl flex items-center gap-2.5 text-xs font-semibold z-20 transition-shadow hover:shadow-2xl"
         >
-          <div className="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <MessageSquare className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">WA BROADCAST</div>
-            <div className="text-slate-900 dark:text-white font-bold text-[11px]">Infaq Jumat & Laporan Kas Terkirim</div>
+            <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">WA BROADCAST · PRATINJAU</div>
+            <div className="text-slate-900 dark:text-white font-bold text-[11px]">Contoh tampilan pesan ke jamaah</div>
           </div>
         </motion.div>
 
@@ -344,10 +383,12 @@ export const LoginPage: React.FC = () => {
             x: { type: 'spring', stiffness: 150, damping: 15 }
           }}
           whileHover={{ scale: 1.06, y: -2 }}
-          className="absolute top-24 right-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 z-20 transition-shadow hover:shadow-2xl"
+          className="absolute top-24 right-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 z-20 transition-shadow hover:shadow-2xl"
         >
-          <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-          <span className="font-mono text-[11px]">LIVE SYNC SYSTEM</span>
+          <Radio className={`w-3.5 h-3.5 ${BACKEND_STATUS_TONE[backendStatus]} ${backendStatus === 'online' ? 'animate-pulse' : ''}`} />
+          <span className={`font-mono text-[11px] ${BACKEND_STATUS_TONE[backendStatus]}`}>
+            {BACKEND_STATUS_LABEL[backendStatus]}
+          </span>
         </motion.div>
 
         {/* Main 3D Tilted Dashboard Showcase Card with Interactive Mouse Tilt */}
@@ -372,10 +413,10 @@ export const LoginPage: React.FC = () => {
               <div className="w-3 h-3 rounded-full bg-rose-400" />
               <div className="w-3 h-3 rounded-full bg-amber-400" />
               <div className="w-3 h-3 rounded-full bg-emerald-400" />
-              <span className="text-[11px] font-mono text-slate-400 ml-2">dkm.masjidnuruliman.or.id</span>
+              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 ml-2">Pratinjau Dashboard KelolaDKM</span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/20 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-emerald-500 animate-spin" /> ONLINE
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-300 font-mono text-[10px] font-bold border border-slate-500/20 flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-emerald-500" /> PRATINJAU
             </span>
           </div>
 
@@ -385,28 +426,28 @@ export const LoginPage: React.FC = () => {
               whileHover={{ scale: 1.02 }}
               className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 space-y-1 transition-all"
             >
-              <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 text-[10px] font-bold">
                 <span>TOTAL KAS DKM</span>
-                <Wallet className="w-3.5 h-3.5 text-emerald-600" />
+                <Wallet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               </div>
               <div className="font-mono font-bold text-lg text-slate-900 dark:text-white">
-                Rp 9.108.454
+                Rp ••••••
               </div>
-              <div className="text-[10px] text-emerald-600 font-bold">Kas Terkini Aktual</div>
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Contoh tampilan — bukan saldo aktual</div>
             </motion.div>
 
             <motion.div
               whileHover={{ scale: 1.02 }}
               className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 space-y-1 transition-all"
             >
-              <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 text-[10px] font-bold">
                 <span>SHOLAT BERIKUTNYA</span>
                 <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
               </div>
-              <div className="font-mono font-bold text-lg text-emerald-600 dark:text-emerald-400">
-                Ashar 15:24
+              <div className="font-mono font-bold text-lg text-emerald-700 dark:text-emerald-400">
+                {nextPrayer.name} {nextPrayer.time}
               </div>
-              <div className="text-[10px] text-slate-400 font-medium">Pejaten Timur WIB</div>
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">Pejaten Timur WIB</div>
             </motion.div>
           </div>
 
@@ -417,19 +458,19 @@ export const LoginPage: React.FC = () => {
           >
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="font-serif">Program Pembangunan Selasar Kanopi</span>
-              <span className="font-mono text-emerald-400">75% Terkumpul</span>
+              <span className="font-mono text-emerald-400">Ilustrasi</span>
             </div>
             <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: '75%' }}
+                animate={{ width: '45%' }}
                 transition={{ duration: 1.2, ease: 'easeOut' }}
                 className="bg-emerald-500 h-full rounded-full"
               />
             </div>
-            <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono">
-              <span>Target: Rp 120.000.000</span>
-              <span className="text-white font-bold">Terkumpul: Rp 85.000.000</span>
+            <div className="flex justify-between items-center text-[10px] text-slate-600 dark:text-slate-300 font-mono">
+              <span>Target: —</span>
+              <span className="text-white font-bold">Terkumpul: —</span>
             </div>
           </motion.div>
         </motion.div>
@@ -447,18 +488,18 @@ export const LoginPage: React.FC = () => {
           whileHover={{ scale: 1.06, y: -4 }}
           className="absolute bottom-12 right-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl flex items-center gap-3 z-20 transition-shadow hover:shadow-2xl"
         >
-          <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-[11px] text-slate-900 dark:text-white">MIDTRANS QRIS SNAP</span>
               <span className="px-1.5 py-0.2 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono text-[9px] font-bold rounded">
-                PAID
+                CONTOH
               </span>
             </div>
-            <div className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">
-              Rp 12.500.000 (Zakat Mal)
+            <div className="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-400">
+              Rp •••••• (Zakat Mal)
             </div>
           </div>
         </motion.div>

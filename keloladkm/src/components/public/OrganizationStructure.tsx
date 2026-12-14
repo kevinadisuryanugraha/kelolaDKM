@@ -33,7 +33,7 @@ export const OrganizationStructure: React.FC = () => {
           <h3 className="font-bold text-xl text-slate-900 dark:text-white">
             Bagan Hierarki Pengurus Harian
           </h3>
-          <p className="text-xs text-slate-500">Pilih salah satu pengurus untuk melihat detail profil & kontak di bawah</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300">Pilih salah satu pengurus untuk melihat detail profil & kontak di bawah</p>
         </div>
 
         {/* Level 1: Ketua DKM */}
@@ -66,9 +66,9 @@ export const OrganizationStructure: React.FC = () => {
                 {ketua.name}
               </h4>
               
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{ketua.department}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{ketua.department}</p>
 
-              <div className="mt-3 flex items-center justify-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+              <div className="mt-3 flex items-center justify-center gap-1 text-[11px] text-amber-700 dark:text-amber-400 font-semibold">
                 <span>{selectedStaff?.id === ketua.id ? 'Tutup Detail' : 'Lihat Profil'}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${selectedStaff?.id === ketua.id ? 'rotate-180' : ''}`} />
               </div>
@@ -114,9 +114,9 @@ export const OrganizationStructure: React.FC = () => {
                   {staff.name}
                 </h4>
                 
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{staff.department}</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{staff.department}</p>
 
-                <div className="mt-2.5 flex items-center justify-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+                <div className="mt-2.5 flex items-center justify-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-bold">
                   <span>{isSelected ? 'Tutup Detail' : 'Lihat Profil'}</span>
                   <ChevronDown className={`w-3 h-3 transition-transform ${isSelected ? 'rotate-180' : ''}`} />
                 </div>
@@ -149,13 +149,13 @@ export const OrganizationStructure: React.FC = () => {
                       {selectedStaff.position}
                     </span>
                     <h3 className="font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">{selectedStaff.name}</h3>
-                    <p className="text-xs text-slate-500 font-medium">{selectedStaff.department} • Masjid Jami Nurul Iman</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">{selectedStaff.department} • Masjid Jami Nurul Iman</p>
                   </div>
                 </div>
 
                 <button
                   onClick={() => setSelectedStaff(null)}
-                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl bg-slate-100 dark:bg-slate-800 transition-colors self-end sm:self-start"
+                  className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white rounded-xl bg-slate-100 dark:bg-slate-800 transition-colors self-end sm:self-start"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -164,18 +164,18 @@ export const OrganizationStructure: React.FC = () => {
               {/* Detail Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                  <span className="text-slate-500 flex items-center gap-1.5 font-medium">
-                    <UserCheck className="w-4 h-4 text-emerald-600" /> Masa Bakti Khidmat
+                  <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5 font-medium">
+                    <UserCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> Masa Bakti Khidmat
                   </span>
                   <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedStaff.period}</div>
-                  <span className="text-[10px] text-emerald-600 font-medium">Aktif Bertugas</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Aktif Bertugas</span>
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                  <span className="text-slate-500 flex items-center gap-1.5 font-medium">
-                    <Phone className="w-4 h-4 text-emerald-600" /> Kontak WhatsApp Resmi
+                  <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5 font-medium">
+                    <Phone className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> Kontak WhatsApp Resmi
                   </span>
-                  <div className="font-bold text-emerald-600 dark:text-emerald-400 font-mono text-sm">{selectedStaff.phone}</div>
+                  <div className="font-bold text-emerald-700 dark:text-emerald-400 font-mono text-sm">{selectedStaff.phone}</div>
                   <button
                     onClick={() => openWhatsAppDirect(selectedStaff.phone.replace(/[^0-9]/g, ''), `Assalamu'alaikum Warahmatullahi Wabarakatuh ${selectedStaff.name}`)}
                     className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold hover:underline inline-flex items-center gap-1"
@@ -185,11 +185,11 @@ export const OrganizationStructure: React.FC = () => {
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                  <span className="text-slate-500 flex items-center gap-1.5 font-medium">
-                    <Mail className="w-4 h-4 text-emerald-600" /> Email Resmi DKM
+                  <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5 font-medium">
+                    <Mail className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> Email Resmi DKM
                   </span>
                   <div className="font-bold text-slate-900 dark:text-white font-mono text-xs truncate">{selectedStaff.email}</div>
-                  <span className="text-[10px] text-slate-400 font-medium">Domain Resmi Masjid</span>
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">Domain Resmi Masjid</span>
                 </div>
               </div>
             </GlassCard>

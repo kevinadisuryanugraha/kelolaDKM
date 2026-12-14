@@ -62,7 +62,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
       case 'keuangan':
         return {
           icon: DollarSign,
-          bg: 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+          bg: 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
           badgeBg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
         };
       case 'donasi':
@@ -86,13 +86,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
       case 'security':
         return {
           icon: ShieldAlert,
-          bg: 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20',
+          bg: 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20',
           badgeBg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
         };
       default:
         return {
           icon: Bell,
-          bg: 'bg-slate-500/10 dark:bg-slate-500/20 text-slate-600 dark:text-slate-400 border-slate-500/20',
+          bg: 'bg-slate-500/10 dark:bg-slate-500/20 text-slate-600 dark:text-slate-300 border-slate-500/20',
           badgeBg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300'
         };
     }
@@ -137,7 +137,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
             {/* Header */}
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                   <Bell className="w-4 h-4" />
                 </div>
                 <div>
@@ -149,7 +149,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                       </span>
                     )}
                   </h3>
-                  <p className="text-[10px] text-slate-400">Pembaruan transaksi, agenda & sistem</p>
+                  <p className="text-[10px] text-slate-600 dark:text-slate-300">Pembaruan transaksi, agenda & sistem</p>
                 </div>
               </div>
 
@@ -158,7 +158,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                   <button
                     onClick={markAllNotificationsAsRead}
                     title="Tandai semua dibaca"
-                    className="p-1.5 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     <CheckCheck className="w-4 h-4" />
                   </button>
@@ -167,14 +167,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                   <button
                     onClick={clearAllNotifications}
                     title="Bersihkan semua"
-                    className="p-1.5 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -195,7 +195,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                   onClick={() => setFilter(f.id as any)}
                   className={`px-3 py-1 rounded-xl whitespace-nowrap transition-all ${
                     filter === f.id
-                      ? 'bg-emerald-600 text-white shadow-xs'
+                      ? 'bg-emerald-700 text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -208,11 +208,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
             <div className="p-2 overflow-y-auto space-y-1.5 max-h-[340px] flex-1">
               {filteredNotifications.length === 0 ? (
                 <div className="py-10 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 mx-auto flex items-center justify-center">
                     <CheckCheck className="w-6 h-6 text-emerald-500" />
                   </div>
                   <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Semua Notifikasi Bersih!</p>
-                  <p className="text-[11px] text-slate-400">Tidak ada notifikasi baru untuk filter ini.</p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">Tidak ada notifikasi baru untuk filter ini.</p>
                 </div>
               ) : (
                 filteredNotifications.map((item) => {
@@ -254,12 +254,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                           {item.message}
                         </p>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                        <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-300 pt-0.5">
                           <span className="flex items-center gap-1 font-medium">
                             <Clock className="w-3 h-3" /> {item.timestamp}
                           </span>
                           {item.actionTab && (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5 group-hover:underline">
+                            <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-0.5 group-hover:underline">
                               Buka <ChevronRight className="w-3 h-3" />
                             </span>
                           )}
@@ -278,7 +278,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ classNam
                   setDashboardSubTab('audit_log');
                   setIsOpen(false);
                 }}
-                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
               >
                 <span>Lihat Seluruh Aktivitas Audit Trail</span>
                 <ExternalLink className="w-3 h-3" />

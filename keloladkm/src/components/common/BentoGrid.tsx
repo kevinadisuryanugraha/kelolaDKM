@@ -63,7 +63,7 @@ export const BentoItem: React.FC<BentoItemProps> = ({
       {(icon || badge) && (
         <div className="flex items-center justify-between z-10 shrink-0">
           {icon && (
-            <div className="p-2 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 dark:bg-emerald-500/20 border border-emerald-500/20 shrink-0">
+            <div className="p-2 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 dark:bg-emerald-500/20 border border-emerald-500/20 shrink-0">
               {icon}
             </div>
           )}
@@ -78,8 +78,8 @@ export const BentoItem: React.FC<BentoItemProps> = ({
       {/* Item Header Title & Subtitle */}
       {title && (
         <div className="z-10 mt-1 shrink-0">
-          <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">{title}</h3>
-          {subtitle && <p className="text-[10px] text-slate-400 font-medium truncate">{subtitle}</p>}
+          <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">{title}</h3>
+          {subtitle && <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">{subtitle}</p>}
         </div>
       )}
 

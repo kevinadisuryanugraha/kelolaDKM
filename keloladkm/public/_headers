@@ -1,7 +1,16 @@
+# Cloudflare Pages headers for the public KelolaDKM site.
+#
+# Security baseline: CSP, HSTS and Permissions-Policy were missing, leaving the
+# site without an injection/clickjacking guard and without HTTPS pinning.
+# `connect-src` must list the API origin explicitly, otherwise the browser
+# blocks every dashboard call even after the CORS config is fixed.
 /*
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://keloladkm.pages.dev https://keloladkm.masjidnuruliman-pejaten.or.id https://api.aladhan.com; frame-src https://www.google.com https://maps.google.com; manifest-src 'self'; worker-src 'self' blob:
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate

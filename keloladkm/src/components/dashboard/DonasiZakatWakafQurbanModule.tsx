@@ -30,7 +30,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
     qurbanParticipants,
     addQurbanParticipant,
     toggleQurbanDistributed,
-    openExportModal,
+    openExportDocument,
     showToast
   } = useApp();
 
@@ -55,7 +55,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
     }
   };
 
-  const handleAddQurban = (e: React.FormEvent) => {
+  const handleAddQurban = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!participantName.trim() || !phone.trim()) {
       showToast('Nama shohibul qurban dan nomor WhatsApp wajib diisi!', 'error');
@@ -63,7 +63,9 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
     }
 
     const price = getAnimalPrice(animalType);
-    addQurbanParticipant({
+    // The coupon is only valid once the server accepted the registration; the
+    // context reports the real outcome instead of a blanket success message.
+    await addQurbanParticipant({
       participantName,
       animalType,
       phone,
@@ -73,34 +75,40 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
     setIsAddQurbanView(false);
     setParticipantName('');
     setPhone('');
-    showToast(`Pendaftaran qurban atas nama ${participantName} berhasil disimpan & kupon QR siap dicetak!`, 'success');
   };
 
   const donorColumns: DataTableColumn<DonorRecord>[] = [
-    { key: 'id', header: 'ID', className: 'font-mono text-slate-500 font-bold whitespace-nowrap' },
+    { key: 'id', header: 'ID', className: 'font-mono text-slate-600 dark:text-slate-300 font-bold whitespace-nowrap' },
     { key: 'donorName', header: 'Nama Donatur', className: 'font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap' },
     { key: 'campaignTitle', header: 'Program' },
     {
       key: 'amount',
       header: 'Jumlah (Rp)',
-      className: 'font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap',
+      className: 'font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap',
       render: (d) => `Rp ${d.amount.toLocaleString('id-ID')}`
     },
-    { key: 'method', header: 'Metode', className: 'font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap' },
-    { key: 'date', header: 'Tanggal', className: 'text-slate-500 font-mono whitespace-nowrap' },
+    { key: 'method', header: 'Metode', className: 'font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap' },
+    { key: 'date', header: 'Tanggal', className: 'text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap' },
     {
       key: 'status',
       header: 'Status',
       className: 'text-center whitespace-nowrap',
       render: (d) => (
-        <span
-          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-            d.status === 'Diterima'
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-          }`}
-        >
-          {d.status}
+        <span className="inline-flex flex-col items-center gap-1">
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+              d.status === 'Diterima'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
+            }`}
+          >
+            {d.status}
+          </span>
+          {d.pendingSync && (
+            <span className="px-2 py-0.5 rounded-full border border-rose-400 bg-rose-50 text-[10px] font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200">
+              Belum tersinkron
+            </span>
+          )}
         </span>
       )
     },
@@ -123,7 +131,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
           }}
           className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-bold flex items-center gap-1 mx-auto border border-slate-200 dark:border-slate-700"
         >
-          <Printer className="w-3 h-3 text-emerald-600" /> Cetak
+          <Printer className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Cetak
         </motion.button>
       )
     }
@@ -136,7 +144,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
       key: 'animalType',
       header: 'Jenis Hewan',
       render: (q) => (
-        <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full font-bold text-[10px] whitespace-nowrap">
+        <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-full font-bold text-[10px] whitespace-nowrap">
           {q.animalType}
         </span>
       )
@@ -147,7 +155,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
       className: 'font-mono font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap',
       render: (q) => `Rp ${q.amount.toLocaleString('id-ID')}`
     },
-    { key: 'phone', header: 'WhatsApp', className: 'font-mono text-slate-500 whitespace-nowrap' },
+    { key: 'phone', header: 'WhatsApp', className: 'font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap' },
     {
       key: 'isDistributed',
       header: 'Distribusi Daging',
@@ -199,16 +207,16 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <button
             onClick={() => setIsAddQurbanView(false)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 shadow-xs transition-all w-fit"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:text-emerald-400 hover:border-emerald-500 shadow-xs transition-all w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Data Qurban & ZISWAF</span>
           </button>
 
-          <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
             <span>Donasi & ZISWAF</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">Pendaftaran Shohibul Qurban Baru</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">Pendaftaran Shohibul Qurban Baru</span>
           </div>
         </div>
 
@@ -221,7 +229,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
                 <Gift className="w-6 h-6 text-amber-500" />
                 <span>Formulir Pendaftaran Shohibul Qurban 1448 H</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
                 Registrasi kepesertaan hewan qurban, generate kupon QR pengambilan daging, dan verifikasi status pelunasan.
               </p>
             </div>
@@ -269,7 +277,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
                           {p.badge}
                         </span>
                       </div>
-                      <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm mt-1">{p.price}</div>
+                      <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400 text-sm mt-1">{p.price}</div>
                     </button>
                   ))}
                 </div>
@@ -281,8 +289,8 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
                   Nomor WhatsApp Shohibul Qurban (Untuk Pengiriman E-Kupon) *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 font-bold">
-                    <Phone className="w-4 h-4 text-emerald-600" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-600 dark:text-slate-300 font-bold">
+                    <Phone className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   </div>
                   <input
                     type="text"
@@ -300,7 +308,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddQurbanView(false)}
-                  className="px-5 py-3 text-slate-500 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
+                  className="px-5 py-3 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white font-semibold text-xs rounded-2xl"
                 >
                   Batal
                 </button>
@@ -328,27 +336,27 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
 
               <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-4 text-xs">
                 <div className="text-center space-y-1">
-                  <span className="text-[10px] px-2.5 py-0.5 bg-emerald-600 text-white font-bold rounded-full">
+                  <span className="text-[10px] px-2.5 py-0.5 bg-emerald-700 text-white font-bold rounded-full">
                     KUPON RESMI DKM 1448 H
                   </span>
                   <h4 className="font-bold text-slate-900 dark:text-white text-base">
                     {participantName || '[Nama Shohibul Qurban]'}
                   </h4>
-                  <p className="text-[11px] text-slate-500 font-mono">ID Kupon Otomatis: QRB-{String(qurbanParticipants.length + 1).padStart(3, '0')}</p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">ID Kupon Otomatis: QRB-{String(qurbanParticipants.length + 1).padStart(3, '0')}</p>
                 </div>
 
                 <div className="border-t border-dashed border-slate-300 dark:border-slate-700 pt-3 space-y-2 font-mono text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Pilihan Hewan:</span>
+                    <span className="text-slate-600 dark:text-slate-300">Pilihan Hewan:</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">{animalType}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Total Biaya:</span>
-                    <span className="font-bold text-emerald-600">Rp {currentPrice.toLocaleString('id-ID')}</span>
+                    <span className="text-slate-600 dark:text-slate-300">Total Biaya:</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">Rp {currentPrice.toLocaleString('id-ID')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Status Pembayaran:</span>
-                    <span className="font-bold text-emerald-600">✓ LUNAS</span>
+                    <span className="text-slate-600 dark:text-slate-300">Status Pembayaran:</span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">✓ LUNAS</span>
                   </div>
                 </div>
 
@@ -369,10 +377,10 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
       <GlassCard className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
         <div>
           <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <Heart className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <Heart className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             <span>Modul Donasi, Zakat, Wakaf & Qurban</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5">
             Manajemen crowdfunding program masjid, database donatur / muzakki, dan kupon qurban QR Code.
           </p>
         </div>
@@ -385,7 +393,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
               setActiveTab('qurban');
               setIsAddQurbanView(true);
             }}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-2 transition-all"
+            className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-2 transition-all"
           >
             <Plus className="w-4 h-4 text-white" />
             <span>Pendaftaran Qurban</span>
@@ -394,10 +402,10 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => openExportModal('Laporan Donasi & ZISWAF DKM', donorRecords)}
+            onClick={() => openExportDocument('Laporan Donasi & ZISWAF DKM', donorRecords)}
             className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 border border-slate-200 dark:border-slate-700 transition-all"
           >
-            <Download className="w-4 h-4 text-emerald-600" />
+            <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <span>Export Data</span>
           </motion.button>
         </div>
@@ -420,19 +428,19 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
           {campaigns.map((cmp) => (
             <GlassCard key={cmp.id} className="p-6 space-y-4" glow="emerald">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                   {cmp.category}
                 </span>
-                <span className="text-[10px] font-bold text-slate-400 font-mono">Hingga: {cmp.endDate}</span>
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-mono">Hingga: {cmp.endDate}</span>
               </div>
 
               <div>
                 <h4 className="font-bold text-sm text-slate-900 dark:text-white leading-snug">{cmp.title}</h4>
-                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{cmp.description}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{cmp.description}</p>
               </div>
 
               <div className="space-y-1.5 pt-2">
-                <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
                   Terkumpul: Rp {cmp.collectedAmount.toLocaleString('id-ID')} / Rp {cmp.targetAmount.toLocaleString('id-ID')}
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">

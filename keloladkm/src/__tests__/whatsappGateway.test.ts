@@ -15,7 +15,10 @@ describe('WhatsApp Gateway Formatting', () => {
       }
     });
 
-    expect(msg).toContain('BUKTI PENERIMAAN RESMI');
+    expect(msg).toContain('BUKTI KONFIRMASI SETORAN');
+    // Nothing is verified by this message; claiming LUNAS would be a false receipt.
+    expect(msg).toContain('MENUNGGU VERIFIKASI AMIL');
+    expect(msg).not.toContain('SAH DITERIMA');
     expect(msg).toContain('INV/20260819/001');
     expect(msg).toContain('Rp 250.000');
     expect(msg).toContain('H. Ahmad');

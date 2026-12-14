@@ -291,7 +291,7 @@ export const printOfficialDocument = (opts: OfficialDocOptions) => {
       <div class="kop-title-sub">Dewan Kemakmuran Masjid (DKM)</div>
       <h1 class="kop-title-main">${MASJID_INFO.name}</h1>
       <div class="kop-address">${MASJID_INFO.address}</div>
-      <div class="kop-contact">Telp: ${MASJID_INFO.phone} • Email: ${MASJID_INFO.email} • Web: masjidnuruliman-pejaten.or.id</div>
+      <div class="kop-contact">Telp: ${MASJID_INFO.phone} • Email: ${MASJID_INFO.email} • Web: ${MASJID_INFO.website}</div>
     </div>
   </div>
 

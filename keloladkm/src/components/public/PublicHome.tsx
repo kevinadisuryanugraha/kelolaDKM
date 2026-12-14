@@ -2,16 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { animate } from 'animejs';
 import { useApp } from '../../context/AppContext';
-import { MASJID_INFO, KAJIAN_EVENTS } from '../../data/mockData';
-import { getUpcomingPrayer, TODAY_PRAYER_TIMES } from '../../utils/prayerTimes';
+import { MASJID_INFO } from '../../data/mockData';
+import { usePublicData } from '../../hooks/usePublicData';
+import { PublicDataSource, PublicSummary } from '../../api/publicDataService';
+import { DonationCampaign, KajianEvent } from '../../types';
+import { getUpcomingPrayer, getTodayPrayerTimes } from '../../utils/prayerTimes';
 import { MasjidGoogleMap } from '../common/MasjidGoogleMap';
 import { GlassCard } from '../common/GlassCard';
 import { BentoGrid, BentoItem } from '../common/BentoGrid';
 import { Avatar } from '../common/Avatar';
 import { PlaceholderImage } from '../common/PlaceholderImage';
 import { formatWhatsAppMessage, openWhatsAppDirect } from '../../utils/whatsappGateway';
+import { PUBLIC_BANK_ACCOUNTS } from '../../config/payment';
 import {
-  Clock, QrCode, Calendar, Heart, BookOpen, Users, TrendingUp,
+  Clock, Calendar, Heart, BookOpen, Users, TrendingUp,
   MapPin, Award, ArrowRight, MessageCircle, DollarSign, CheckCircle2, Volume2
 } from 'lucide-react';
 
@@ -31,7 +35,7 @@ const RunningTicker: React.FC = () => {
 
   const items = [
     'Kajian Rutin Ba\'da Maghrib Setiap Sabtu Malam Bersama Ustadz Ahmad Fauzi.',
-    'Donasi Online QRIS Kini Tersedia 24 Jam untuk Kemudahan Jamaah.',
+    'Donasi & Infaq melalui rekening resmi DKM atau konfirmasi langsung ke amil.',
     'Program Wakaf Karpet & Speaker Utama Masjid Jami Nurul Iman.',
     'Transparansi Laporan Kas Masjid Terkini Dapat Diakses Secara Realtime.',
   ];
@@ -39,7 +43,7 @@ const RunningTicker: React.FC = () => {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 p-3 shadow-sm">
       <div className="flex items-center gap-3">
-        <span className="shrink-0 flex items-center gap-1.5 px-3 py-1 bg-emerald-600 text-white font-semibold text-[11px] rounded-xl uppercase tracking-wider">
+        <span className="shrink-0 flex items-center gap-1.5 px-3 py-1 bg-emerald-700 text-white font-semibold text-[11px] rounded-xl uppercase tracking-wider">
           <Volume2 className="w-3.5 h-3.5" /> Pengumuman
         </span>
         <div className="overflow-hidden w-full relative">
@@ -54,7 +58,21 @@ const RunningTicker: React.FC = () => {
   );
 };
 
-/** Sholat countdown + QRIS card in hero */
+/** Hero CTA — real navigation, not a payment artefact. */
+const DonationShortcutButton: React.FC = () => {
+  const { setPublicSubTab } = useApp();
+  return (
+    <button
+      type="button"
+      onClick={() => setPublicSubTab('donation')}
+      className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-950 hover:bg-slate-800 text-amber-400 text-xs font-bold rounded-xl transition-colors"
+    >
+      <Heart className="w-3.5 h-3.5" /> Donasi
+    </button>
+  );
+};
+
+/** Sholat countdown + donation shortcut in hero */
 const PrayerWidget: React.FC<{ upcoming: ReturnType<typeof getUpcomingPrayer> }> = ({ upcoming }) => (
   <div className="space-y-4">
     <div className="bg-slate-950/80 rounded-2xl p-5 border border-slate-800 shadow-lg space-y-3">
@@ -68,104 +86,146 @@ const PrayerWidget: React.FC<{ upcoming: ReturnType<typeof getUpcomingPrayer> }>
         <div className="text-4xl font-mono font-bold text-amber-400 tracking-widest">
           {upcoming.timeLeftFormatted}
         </div>
-        <p className="text-[11px] text-slate-400 mt-1">Hitung mundur otomatis waktu adhan wilayah Pejaten Timur</p>
+        <p className="text-[11px] text-slate-300 mt-1">Hitung mundur otomatis waktu adhan wilayah Pejaten Timur</p>
       </div>
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-1 pt-1 text-center">
-        {TODAY_PRAYER_TIMES.map((p) => (
-          <div key={p.name} className={`p-1.5 sm:p-2 rounded-xl border text-[11px] ${p.name === upcoming.name ? 'bg-emerald-900/60 border-emerald-600 text-emerald-300 font-bold' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
-            <div className="text-[10px] text-slate-400 truncate">{p.name}</div>
+        {getTodayPrayerTimes().map((p) => (
+          <div key={p.name} className={`p-1.5 sm:p-2 rounded-xl border text-[11px] ${p.name === upcoming.name ? 'bg-emerald-900/60 border-emerald-600 text-emerald-300 font-bold' : 'bg-slate-900 border-slate-800 text-slate-300'}`}>
+            <div className="text-[10px] text-slate-300 truncate">{p.name}</div>
             <div className="font-mono text-xs font-semibold mt-0.5">{p.time}</div>
           </div>
         ))}
       </div>
     </div>
 
+    {/* No QR image, no QRIS claim. A drawn QrCode icon invites a scan that
+        cannot work, and the bank list must come from the verified accounts. */}
     <div className="bg-amber-400 text-slate-950 rounded-2xl p-4 shadow-md flex items-center justify-between gap-4 border border-amber-300">
       <div className="space-y-1">
         <span className="inline-block text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 bg-slate-950 text-amber-400 rounded-md">
-          QRIS Nasional
+          Donasi Resmi
         </span>
-        <div className="font-bold text-sm">Donasi / Infaq Cepat</div>
-        <p className="text-[11px] text-slate-800">BCA, BSI, GoPay, OVO, ShopeePay, Dana</p>
+        <div className="font-bold text-sm">Salurkan Infaq & ZIS</div>
+        <p className="text-[11px] text-slate-800">
+          {PUBLIC_BANK_ACCOUNTS.map((account) => account.bank).join(' · ')} — konfirmasi ke amil DKM
+        </p>
       </div>
-      <div className="p-2.5 bg-white rounded-2xl shadow-sm shrink-0 border border-amber-200">
-        <QrCode className="w-11 h-11 text-slate-950" />
-      </div>
+      <DonationShortcutButton />
     </div>
   </div>
 );
 
-/** Stats bento grid section */
-const StatsGrid: React.FC = () => (
+/** Keeps the bento cards from shifting while the public API answers. */
+const STAT_PLACEHOLDER = '—';
+
+const formatRupiahShort = (value: number): string => {
+  if (value >= 1_000_000) return `Rp ${(value / 1_000_000).toFixed(1)} Jt`;
+  return `Rp ${value.toLocaleString('id-ID')}`;
+};
+
+const SOURCE_BADGE: Record<PublicDataSource, string> = {
+  [PublicDataSource.Api]: 'Realtime',
+  [PublicDataSource.Cache]: 'Snapshot Cache',
+  [PublicDataSource.Unavailable]: 'Belum tersedia',
+};
+
+interface StatsGridProps {
+  summary: PublicSummary | null;
+  source: PublicDataSource;
+  isLoading: boolean;
+}
+
+/** Stats bento grid section — every figure comes from the public API or is
+ *  rendered as "—". No hardcoded mosque figures, ever. */
+const StatsGrid: React.FC<StatsGridProps> = ({ summary, source, isLoading }) => (
   <section className="space-y-4">
     <div>
       <h2 className="text-xl font-bold text-slate-900 dark:text-white">Statistik & Layanan Masjid</h2>
-      <p className="text-xs text-slate-500">Gambaran operasional dan layanan Jamaah Nurul Iman</p>
+      <p className="text-xs text-slate-600 dark:text-slate-300">
+        Gambaran operasional dan layanan Jamaah Nurul Iman
+        {source !== PublicDataSource.Api && (
+          <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">• {SOURCE_BADGE[source]}</span>
+        )}
+      </p>
     </div>
     <BentoGrid className="auto-rows-[165px]">
-      <BentoItem colSpan="col-span-1" title="Saldo Kas Transparan" icon={<DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />} badge="Realtime">
+      <BentoItem colSpan="col-span-1" title="Saldo Kas Transparan" icon={<DollarSign className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />} badge={SOURCE_BADGE[source]}>
         <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">
-          Rp {(MASJID_INFO.stats.totalKas / 1000000).toFixed(1)} Jt
+          {isLoading || !summary ? STAT_PLACEHOLDER : formatRupiahShort(summary.saldo)}
         </div>
-        <p className="text-[11px] text-slate-500 mt-1">Audit kas terbuka untuk jamaah</p>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+          {summary ? 'Angka dari transaksi terpublikasi' : 'Menunggu data server'}
+        </p>
       </BentoItem>
-      <BentoItem colSpan="col-span-1" title="Jamaah Terdaftar" icon={<Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />} badge="Pejaten Timur">
-        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">{MASJID_INFO.stats.totalJamaah}+ KK</div>
-        <p className="text-[11px] text-slate-500 mt-1">Komunitas jamaah aktif</p>
+      <BentoItem colSpan="col-span-1" title="Kajian Terjadwal" icon={<Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />} badge="Agenda">
+        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">
+          {isLoading || !summary ? STAT_PLACEHOLDER : `${summary.kajianCount} Agenda`}
+        </div>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Jadwal kajian & agenda masjid</p>
       </BentoItem>
-      <BentoItem colSpan="col-span-1" title="Donatur Aktif" icon={<BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />} badge="Pendidikan">
-        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">{MASJID_INFO.stats.totalDonaturAktif}+ Donatur</div>
-        <p className="text-[11px] text-slate-500 mt-1">Kontribusi via QRIS, Transfer & ZISWAF</p>
+      <BentoItem colSpan="col-span-1" title="Donatur Aktif" icon={<BookOpen className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />} badge="ZISWAF">
+        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">
+          {isLoading || !summary ? STAT_PLACEHOLDER : `${summary.donorCount} Donatur`}
+        </div>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Tercatat pada program berjalan</p>
       </BentoItem>
       <BentoItem colSpan="col-span-1" title="Program Keummatan" icon={<Award className="w-5 h-5 text-amber-500" />} badge="Sosial DKM">
-        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">{MASJID_INFO.stats.totalProgramAktif} Program</div>
-        <p className="text-[11px] text-slate-500 mt-1">Santunan, Wakaf, Qurban & ZISWAF</p>
+        <div className="text-xl font-bold text-slate-900 dark:text-white font-mono mt-2">
+          {isLoading || !summary ? STAT_PLACEHOLDER : `${summary.campaignCount} Program`}
+        </div>
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">Santunan, Wakaf, Qurban & ZISWAF</p>
       </BentoItem>
     </BentoGrid>
   </section>
 );
 
 /** Kajian cards section */
-const KajianSection: React.FC = () => {
+const KajianSection: React.FC<{ kajian: KajianEvent[] }> = ({ kajian }) => {
   const { setPublicSubTab, showToast } = useApp();
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <Calendar className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             Jadwal Kajian & Agenda Masjid
           </h2>
-          <p className="text-xs text-slate-500">Hadirilah majelis ilmu dan agenda keagamaan di Masjid Jami Nurul Iman</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300">Hadirilah majelis ilmu dan agenda keagamaan di Masjid Jami Nurul Iman</p>
         </div>
-        <button onClick={() => setPublicSubTab('kajian')} className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+        <button onClick={() => setPublicSubTab('kajian')} className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1">
           Lihat Semua Agenda <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {KAJIAN_EVENTS.map((item, idx) => (
+        {kajian.length === 0 && (
+          <div className="md:col-span-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Belum ada agenda yang dipublikasikan</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Jadwal kajian akan tampil di sini setelah disimpan pengurus melalui KelolaDKM.</p>
+          </div>
+        )}
+        {kajian.slice(0, 3).map((item, idx) => (
           <GlassCard key={item.id} className="p-5 flex flex-col justify-between space-y-4" initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.3, delay: idx * 0.1 }}>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px] rounded-full uppercase tracking-wider border border-slate-200/60 dark:border-slate-700/60">
                   {item.category}
                 </span>
-                <span className="text-xs font-mono font-medium text-slate-500">{item.date} • {item.time} WIB</span>
+                <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-300">{item.date} • {item.time} WIB</span>
               </div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-base hover:text-emerald-600 transition-colors line-clamp-2">
+              <h3 className="font-bold text-slate-900 dark:text-white text-base hover:text-emerald-700 dark:text-emerald-400 transition-colors line-clamp-2">
                 {item.title}
               </h3>
               <div className="flex items-center gap-3 pt-1">
                 <Avatar src={item.speakerAvatar} name={item.speaker} size="md" />
                 <div>
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200">{item.speaker}</div>
-                  <div className="text-[11px] text-slate-500 line-clamp-1">{item.speakerTitle}</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">{item.speakerTitle}</div>
                 </div>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">{item.description}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{item.description}</p>
             </div>
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500 flex items-center gap-1">
+              <span className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-rose-500" /> {item.location}
               </span>
               <button
@@ -184,7 +244,7 @@ const KajianSection: React.FC = () => {
                   openWhatsAppDirect('', msg);
                   showToast(`Membuka WhatsApp untuk jadwal kajian ${item.title}`, 'info');
                 }}
-                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-emerald-600 hover:text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1 border border-slate-200/60 dark:border-slate-700/60"
+                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-emerald-700 hover:text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1 border border-slate-200/60 dark:border-slate-700/60"
               >
                 <MessageCircle className="w-3.5 h-3.5" /> Ingatkan WA
               </button>
@@ -197,8 +257,8 @@ const KajianSection: React.FC = () => {
 };
 
 /** Featured campaign banner */
-const FeaturedCampaign: React.FC = () => {
-  const { campaigns, setPublicSubTab } = useApp();
+const FeaturedCampaign: React.FC<{ campaigns: DonationCampaign[] }> = ({ campaigns }) => {
+  const { setPublicSubTab } = useApp();
   const featured = campaigns[0];
   if (!featured) return null;
 
@@ -219,7 +279,7 @@ const FeaturedCampaign: React.FC = () => {
             <div className="w-full bg-slate-950 rounded-full h-3 overflow-hidden border border-slate-800">
               <motion.div initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, (featured.collectedAmount / featured.targetAmount) * 100)}%` }} viewport={{ once: true }} transition={{ duration: 1, ease: 'easeOut' }} className="bg-emerald-500 h-full rounded-full" />
             </div>
-            <div className="flex justify-between text-[11px] text-slate-400">
+            <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
               <span>{featured.donorCount} Donatur Berkontribusi</span>
               <span>{Math.round((featured.collectedAmount / featured.targetAmount) * 100)}% Capaian</span>
             </div>
@@ -242,6 +302,7 @@ const FeaturedCampaign: React.FC = () => {
 
 export const PublicHome: React.FC = () => {
   const { setPublicSubTab } = useApp();
+  const { summary, source, campaigns, kajian, isLoading } = usePublicData();
   const [upcoming, setUpcoming] = useState(() => getUpcomingPrayer());
 
   useEffect(() => {
@@ -271,7 +332,7 @@ export const PublicHome: React.FC = () => {
               Mewujudkan kemakmuran masjid yang modern, transparan, dan inklusif. Melayani seluruh jamaah Pejaten Timur melalui kegiatan ibadah, pengelolaan ZISWAF, program sosial, dan pemberdayaan ekonomi syariah.
             </p>
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2">
-              <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setPublicSubTab('donation')} className="px-5 sm:px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+              <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setPublicSubTab('donation')} className="px-5 sm:px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all">
                 <Heart className="w-4 h-4 fill-white" /> Donasi / Infaq Online
               </motion.button>
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setPublicSubTab('prayer_times')} className="px-5 sm:px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-700 flex items-center justify-center gap-2 transition-all">
@@ -288,9 +349,9 @@ export const PublicHome: React.FC = () => {
         </div>
       </section>
 
-      <StatsGrid />
-      <KajianSection />
-      <FeaturedCampaign />
+      <StatsGrid summary={summary} source={source} isLoading={isLoading} />
+      <KajianSection kajian={kajian} />
+      <FeaturedCampaign campaigns={campaigns} />
 
       <section className="space-y-4">
         <MasjidGoogleMap />

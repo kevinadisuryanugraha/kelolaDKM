@@ -94,10 +94,10 @@ export const BroadcastNotificationModule: React.FC = () => {
       <GlassCard className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" glow="emerald" hoverEffect={false}>
         <div>
           <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            <MessageSquare className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
             <span>Modul Broadcast WhatsApp & Notifikasi Jamaah</span>
           </h2>
-          <p className="text-xs text-slate-500 font-medium">Gateway Pengiriman Pesan Massal, Jadwal Kajian & Kwitansi Digital Otomatis</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Gateway Pengiriman Pesan Massal, Jadwal Kajian & Kwitansi Digital Otomatis</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-full border border-emerald-500/20">
@@ -230,7 +230,7 @@ export const BroadcastNotificationModule: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenDirectWhatsApp}
-                className="px-4 py-3 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 font-bold rounded-xl border border-emerald-500/30 flex items-center justify-center gap-2 text-xs transition-colors"
+                className="px-4 py-3 bg-emerald-700/10 hover:bg-emerald-700/20 text-emerald-700 dark:text-emerald-300 font-bold rounded-xl border border-emerald-500/30 flex items-center justify-center gap-2 text-xs transition-colors"
               >
                 <Smartphone className="w-4 h-4 text-emerald-500" />
                 <span>Test Buka WA Web</span>
@@ -245,7 +245,7 @@ export const BroadcastNotificationModule: React.FC = () => {
             {/* Phone Top Header */}
             <div className="bg-[#202c33] p-3 rounded-2xl flex items-center justify-between mb-3 border-b border-slate-700/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center font-bold text-amber-300 text-sm">
+                <div className="w-9 h-9 rounded-full bg-emerald-700 flex items-center justify-center font-bold text-amber-300 text-sm">
                   🕌
                 </div>
                 <div>
@@ -256,13 +256,13 @@ export const BroadcastNotificationModule: React.FC = () => {
                   <div className="text-[10px] text-emerald-400 font-medium">Akun Resmi Terverifikasi</div>
                 </div>
               </div>
-              <div className="text-slate-400 text-xs font-mono">11:45</div>
+              <div className="text-slate-600 dark:text-slate-300 text-xs font-mono">11:45</div>
             </div>
 
             {/* Chat Body */}
             <div className="flex-1 bg-[#0b141a] rounded-2xl p-2 overflow-y-auto space-y-3 min-h-[300px]">
               <div className="text-center">
-                <span className="bg-[#182229] text-slate-400 text-[10px] px-3 py-1 rounded-lg">
+                <span className="bg-[#182229] text-slate-600 dark:text-slate-300 text-[10px] px-3 py-1 rounded-lg">
                   HARI INI
                 </span>
               </div>
@@ -282,8 +282,8 @@ export const BroadcastNotificationModule: React.FC = () => {
             </div>
 
             {/* Phone Footer Bar */}
-            <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 px-1">
-              <span>Status: <strong className="text-emerald-400">Terkirim & Terbaca</strong></span>
+            <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 px-1">
+              <span>Status: <strong className="text-amber-300">Pratinjau — belum dikirim</strong></span>
               <span className="font-mono">ID: WA-{Date.now().toString().slice(-6)}</span>
             </div>
           </div>

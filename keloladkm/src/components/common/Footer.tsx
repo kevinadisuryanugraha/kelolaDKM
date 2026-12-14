@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { setPublicSubTab, setActiveAppTab, isAuthenticated, setShowLoginModal } = useApp();
+  const { setPublicSubTab, setActiveAppTab, isAuthenticated } = useApp();
   const { t } = useI18n();
 
   return (
@@ -65,7 +65,8 @@ export const Footer: React.FC = () => {
                 { labelKey: 'footer.links.zakat', tab: 'zakat_calculator' },
                 { labelKey: 'footer.links.financial', tab: 'financial_report' },
                 { labelKey: 'footer.links.news', tab: 'news' },
-                { labelKey: 'footer.links.staff', tab: 'staff' }
+                { labelKey: 'footer.links.staff', tab: 'staff' },
+                { labelKey: 'footer.links.privacy', tab: 'privacy' }
               ].map((link) => (
                 <li key={link.tab}>
                   <button
@@ -131,7 +132,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
           <p>© {new Date().getFullYear()} {t('footer.copyright')}</p>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1 text-slate-400">

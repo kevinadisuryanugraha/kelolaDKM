@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CMS_ARTICLES } from '../../data/mockData';
+import { CMS_ARTICLES, MASJID_INFO } from '../../data/mockData';
 import { CMSArticle } from '../../types';
 import { Eye, User, ArrowLeft, Share2, MessageSquare, Calendar, Clock, BookOpen, ChevronRight, Check } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
@@ -29,13 +29,16 @@ export const NewsArticlePage: React.FC = () => {
     : [];
 
   const handleShareWhatsApp = (art: CMSArticle) => {
-    const text = `*${art.title}*\n\nKategori: ${art.category}\nPenulis: ${art.author}\n\nBaca artikel selengkapnya di Portal Resmi Masjid Jami Nurul Iman Pejaten:\nhttps://masjidnuruliman-pejaten.or.id`;
+    const text = `*${art.title}*\n\nKategori: ${art.category}\nPenulis: ${art.author}\n\nBaca artikel selengkapnya di Portal Resmi Masjid Jami Nurul Iman Pejaten:\n${MASJID_INFO.website}/berita`;
     openWhatsAppDirect('', text);
     showToast('Membuka WhatsApp untuk membagikan artikel...', 'info');
   };
 
   const handleCopyLink = (art: CMSArticle) => {
-    navigator.clipboard.writeText(`https://masjidnuruliman-pejaten.or.id/?tab=public&sub=news&id=${art.id}`);
+    // There is no per-article route yet, so the share link must point at the
+    // archive. The old URL (?tab=public&sub=news&id=…) was a dead domain and its
+    // `id` param is dropped by the router anyway.
+    navigator.clipboard.writeText(`${MASJID_INFO.website}/berita`);
     setIsCopied(true);
     showToast('Tautan artikel berhasil disalin ke clipboard!', 'success');
     setTimeout(() => setIsCopied(false), 2000);
@@ -62,10 +65,10 @@ export const NewsArticlePage: React.FC = () => {
             <span>Kembali ke Semua Berita</span>
           </button>
 
-          <nav className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-            <span className="cursor-pointer hover:text-emerald-600" onClick={() => setSelectedArticle(null)}>Berita</span>
+          <nav className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+            <span className="cursor-pointer hover:text-emerald-700 dark:text-emerald-400" onClick={() => setSelectedArticle(null)}>Berita</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold">{selectedArticle.category}</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">{selectedArticle.category}</span>
           </nav>
         </div>
 
@@ -77,13 +80,13 @@ export const NewsArticlePage: React.FC = () => {
               <span className="px-3.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-full border border-emerald-500/20 uppercase tracking-wider">
                 {selectedArticle.category}
               </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1 font-medium">
-                <Calendar className="w-3.5 h-3.5 text-emerald-600" /> {selectedArticle.date}
+              <span className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
+                <Calendar className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {selectedArticle.date}
               </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1 font-medium">
+              <span className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
                 <Clock className="w-3.5 h-3.5 text-amber-500" /> 3 Menit Baca
               </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1 font-medium">
+              <span className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
                 <Eye className="w-3.5 h-3.5 text-blue-500" /> {selectedArticle.views} Pembaca
               </span>
             </div>
@@ -97,7 +100,7 @@ export const NewsArticlePage: React.FC = () => {
               <Avatar name={selectedArticle.author} size="md" />
               <div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white">{selectedArticle.author}</div>
-                <div className="text-[11px] text-slate-500 font-medium">Kontributor Dakwah & Informasi DKM</div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">Kontributor Dakwah & Informasi DKM</div>
               </div>
             </div>
           </div>
@@ -124,7 +127,7 @@ export const NewsArticlePage: React.FC = () => {
           {/* Action & Share Strip */}
           <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500">Bagikan artikel:</span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Bagikan artikel:</span>
               <button
                 onClick={() => handleShareWhatsApp(selectedArticle)}
                 className="px-3.5 py-2 bg-[#25D366] hover:bg-[#1EBE5D] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs"
@@ -136,7 +139,7 @@ export const NewsArticlePage: React.FC = () => {
                 onClick={() => handleCopyLink(selectedArticle)}
                 className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
               >
-                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
                 <span>{isCopied ? 'Tersalin' : 'Salin Link'}</span>
               </button>
             </div>
@@ -154,7 +157,7 @@ export const NewsArticlePage: React.FC = () => {
         {relatedArticles.length > 0 && (
           <div className="space-y-4 pt-6">
             <h3 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-600" />
+              <BookOpen className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
               <span>Artikel & Berita Terkait Lainnya</span>
             </h3>
 
@@ -177,9 +180,9 @@ export const NewsArticlePage: React.FC = () => {
                     )}
                   </div>
                   <div className="flex-1 space-y-1.5 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">{rel.category}</span>
-                    <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-2 group-hover:text-emerald-600 transition-colors leading-snug">{rel.title}</h4>
-                    <span className="text-[10px] text-slate-400">{rel.date} • {rel.author}</span>
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">{rel.category}</span>
+                    <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-2 group-hover:text-emerald-700 dark:text-emerald-400 transition-colors leading-snug">{rel.title}</h4>
+                    <span className="text-[10px] text-slate-600 dark:text-slate-300">{rel.date} • {rel.author}</span>
                   </div>
                 </GlassCard>
               ))}
@@ -211,7 +214,7 @@ export const NewsArticlePage: React.FC = () => {
             className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all ${
               activeCategory === cat
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md'
-                : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800/80 hover:text-emerald-600'
+                : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800/80 hover:text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {cat}
@@ -247,7 +250,7 @@ export const NewsArticlePage: React.FC = () => {
             </div>
             <div className="p-5 flex flex-col justify-between space-y-3 flex-1">
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                   <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold rounded-full border border-emerald-500/20">
                     {art.category}
                   </span>
@@ -258,14 +261,14 @@ export const NewsArticlePage: React.FC = () => {
                   {art.title}
                 </h3>
 
-                <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">{art.summary}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{art.summary}</p>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
+              <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
                 <span className="flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-emerald-600" /> {art.author}
+                  <User className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {art.author}
                 </span>
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold group-hover:translate-x-0.5 transition-transform">
+                <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold group-hover:translate-x-0.5 transition-transform">
                   Baca Artikel <ChevronRight className="w-3.5 h-3.5" />
                 </span>
               </div>

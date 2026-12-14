@@ -8,7 +8,7 @@ import { PageHeader } from '../common/PageHeader';
 import { GlassCard } from '../common/GlassCard';
 
 export const DownloadsFAQContactPage: React.FC = () => {
-  const { showToast, openExportModal } = useApp();
+  const { showToast, openExportDocument } = useApp();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const [contactName, setContactName] = useState('');
@@ -35,7 +35,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
       {/* Section 1: Downloads Area */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Download className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <Download className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
           <span>Unduh Dokumen & Proposal Resmi</span>
         </h2>
 
@@ -54,18 +54,19 @@ export const DownloadsFAQContactPage: React.FC = () => {
                   {doc.category}
                 </span>
                 <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-2 mt-1">{doc.title}</h4>
-                <p className="text-[10px] text-slate-400 font-medium">
-                  Size: {doc.fileSize} • {doc.downloadCount}x Didownload
+                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">
+                  {doc.category} • diperbarui {doc.uploadDate}
                 </p>
               </div>
 
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => openExportModal(`Download File: ${doc.title}`, [doc])}
-                className="p-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white rounded-2xl transition-all border border-emerald-500/20 shrink-0"
+                onClick={() => openExportDocument(`Download File: ${doc.title}`, [doc])}
+                aria-label={`Unduh ${doc.title}`}
+                className="p-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-700 hover:text-white rounded-2xl transition-all border border-emerald-500/20 shrink-0"
               >
-                <Download className="w-5 h-5" />
+                <Download className="w-5 h-5" aria-hidden="true" />
               </motion.button>
             </GlassCard>
           ))}
@@ -90,7 +91,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
                 className="w-full text-left p-4 hover:bg-slate-100/50 dark:hover:bg-slate-800/50 font-bold text-xs sm:text-sm text-slate-900 dark:text-white flex items-center justify-between gap-4 transition-colors"
               >
                 <span>{faq.question}</span>
-                <ChevronDown className={`w-4 h-4 text-emerald-600 dark:text-emerald-400 transition-transform duration-300 ${openFaqIndex === idx ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-emerald-700 dark:text-emerald-400 transition-transform duration-300 ${openFaqIndex === idx ? 'rotate-180' : ''}`} />
               </button>
 
               <AnimatePresence>
@@ -115,14 +116,14 @@ export const DownloadsFAQContactPage: React.FC = () => {
         <GlassCard className="lg:col-span-7 p-6 sm:p-8 space-y-5" glow="emerald" hoverEffect={false}>
           <div className="space-y-1">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">Kirim Pesan ke DKM</h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Sampaikan pertanyaan, masukan, atau permohonan konsultasi syariah kepada pengurus DKM.
             </p>
           </div>
 
           <form onSubmit={handleContactSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                 Nama Lengkap
               </label>
               <input
@@ -136,7 +137,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                 Nomor Telepon / WhatsApp
               </label>
               <input
@@ -150,7 +151,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                 Pesan / Pertanyaan / Masukan
               </label>
               <textarea
@@ -181,22 +182,22 @@ export const DownloadsFAQContactPage: React.FC = () => {
             <h3 className="font-bold text-xl text-slate-900 dark:text-white">Sekretariat DKM Masjid</h3>
             <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
               <div className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>{MASJID_INFO.address}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Phone className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span className="font-mono">{MASJID_INFO.phone}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Mail className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span className="font-mono">{MASJID_INFO.email}</span>
               </div>
             </div>
           </div>
 
           <div className="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/20 text-xs space-y-1">
-            <span className="font-bold text-amber-600 dark:text-amber-400">Jam Layanan Sekretariat:</span>
+            <span className="font-bold text-amber-700 dark:text-amber-400">Jam Layanan Sekretariat:</span>
             <p className="text-slate-600 dark:text-slate-300">Senin - Minggu: 08:00 WIB - 20:00 WIB</p>
           </div>
         </GlassCard>
@@ -205,7 +206,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
       {/* Section 4: Google Maps Interactive Location */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <MapPin className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <MapPin className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
           <span>Lokasi Presisi & Peta Google Maps</span>
         </h2>
         <MasjidGoogleMap />

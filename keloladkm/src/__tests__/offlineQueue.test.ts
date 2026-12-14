@@ -27,6 +27,10 @@ describe('offline mutation queue', () => {
   });
 
   it('flushPendingMutations with an empty queue resolves cleanly', async () => {
-    await expect(flushPendingMutations()).resolves.toEqual({ syncedCount: 0, remainingCount: 0 });
+    await expect(flushPendingMutations()).resolves.toEqual({
+      syncedCount: 0,
+      remainingCount: 0,
+      syncedClientIds: [],
+    });
   });
 });

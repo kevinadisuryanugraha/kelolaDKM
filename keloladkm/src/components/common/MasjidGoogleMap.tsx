@@ -105,11 +105,11 @@ export const MasjidGoogleMap: React.FC = () => {
                 <InfoWindow anchor={marker} onCloseClick={() => setInfoWindowOpen(false)}>
                   <div className="p-2 text-slate-900 space-y-1.5 max-w-xs font-sans">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-700"></span>
                       <h4 className="font-bold text-xs text-emerald-900">{MASJID_INFO.name}</h4>
                     </div>
                     <p className="text-[11px] text-slate-600 leading-tight">{MASJID_INFO.address}</p>
-                    <div className="text-[10px] text-slate-500 pt-1 border-t border-slate-100 flex items-center justify-between">
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-100 flex items-center justify-between">
                       <span>Buka 24 Jam Jamaah</span>
                       <a
                         href={googleMapsSearchUrl}
@@ -146,7 +146,7 @@ export const MasjidGoogleMap: React.FC = () => {
                 <ShieldCheck className="w-4 h-4 shrink-0 text-amber-500" />
                 <span>Peta Interaktif Siap Digunakan</span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
                 Untuk mengaktifkan fitur pencarian rute real-time dan Places SDK Google Maps kustom, isi <code>VITE_GOOGLE_MAPS_KEY</code> di file <code>.env</code>.
               </p>
               <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 rounded-xl font-mono text-[10px] text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
@@ -166,7 +166,7 @@ export const MasjidGoogleMap: React.FC = () => {
           </div>
           <div>
             <div className="font-bold text-slate-900 dark:text-white">Operasional Ibadah</div>
-            <p className="text-[11px] text-slate-500">Buka 24 Jam untuk Sholat & I'tikaf Jamaah</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">Buka 24 Jam untuk Sholat & I'tikaf Jamaah</p>
           </div>
         </div>
 
@@ -176,7 +176,7 @@ export const MasjidGoogleMap: React.FC = () => {
           </div>
           <div>
             <div className="font-bold text-slate-900 dark:text-white">Kontak Layanan</div>
-            <p className="text-[11px] text-slate-500 font-mono">{MASJID_INFO.phone}</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">{MASJID_INFO.phone}</p>
           </div>
         </div>
 
@@ -186,7 +186,7 @@ export const MasjidGoogleMap: React.FC = () => {
           </div>
           <div>
             <div className="font-bold text-slate-900 dark:text-white">Akses Transportasi</div>
-            <p className="text-[11px] text-slate-500">5 menit dari Stasiun KRL Pasar Minggu</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">5 menit dari Stasiun KRL Pasar Minggu</p>
           </div>
         </div>
       </div>

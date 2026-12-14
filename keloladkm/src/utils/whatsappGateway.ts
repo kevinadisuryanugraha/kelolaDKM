@@ -31,13 +31,13 @@ export const formatWhatsAppMessage = (payload: WhatsAppMessagePayload): string =
 Yth. *${recipientName}*,
 Terima kasih telah menyalurkan infaq/zakat melalui *${masjidName}*.
 
-🧾 *BUKTI PENERIMAAN RESMI (KWITANSI)*
+🧾 *BUKTI KONFIRMASI SETORAN*
 ━━━━━━━━━━━━━━━━━━━━
 • *No. Referensi* : ${data.refNumber || 'REC/2026/001'}
 • *Peruntukan*    : ${data.category || 'Infaq Kas Masjid'}
 • *Jumlah Donasi* : *Rp ${(data.amount || 0).toLocaleString('id-ID')}*
 • *Tanggal*       : ${data.date || new Date().toLocaleDateString('id-ID')}
-• *Status*        : *LUNAS / SAH DITERIMA*
+• *Status*        : *MENUNGGU VERIFIKASI AMIL*
 ━━━━━━━━━━━━━━━━━━━━
 
 _Jazakumullahu khairan katsiran._ Semoga infaq/zakat yang Bapak/Ibu tunaikan dibalas dengan keberkahan rezeki yang melimpah dan menjadi amal jariyah di akhirat kelak. Aamiin Ya Rabbal 'Alamin.
@@ -45,7 +45,7 @@ _Jazakumullahu khairan katsiran._ Semoga infaq/zakat yang Bapak/Ibu tunaikan dib
 Salam hormat,
 *Pengurus DKM ${masjidName}*
 📍 ${masjidAddress}
-🌐 https://masjidnuruliman-pejaten.or.id`;
+🌐 ${MASJID_INFO.website}`;
 
     case 'BROADCAST_KAJIAN':
       return `*Assalamu'alaikum Warahmatullahi Wabarakatuh*
@@ -105,6 +105,12 @@ Wassalamu'alaikum Wr. Wb.
  */
 export const openWhatsAppDirect = (phone: string, text: string) => {
   let cleanedPhone = phone.replace(/[^0-9]/g, '');
+  if (!cleanedPhone) {
+    // Share-without-recipient: let WhatsApp pick the contact. The previous code
+    // turned '' into '62', which opened a chat with the invalid number +62.
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    return;
+  }
   if (cleanedPhone.startsWith('0')) {
     cleanedPhone = '62' + cleanedPhone.slice(1);
   } else if (!cleanedPhone.startsWith('62')) {

@@ -76,8 +76,8 @@ export const MobileBottomBar: React.FC = () => {
               onClick={item.action}
               className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all select-none ${
                 item.isActive
-                  ? 'text-emerald-600 dark:text-emerald-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               {item.isActive && (

@@ -5,7 +5,7 @@ import { Compass, Bell, BellRing, Volume2, Clock } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
 import { GlassCard } from '../common/GlassCard';
 import { DataTable, DataTableColumn } from '../common/DataTable';
-import { getUpcomingPrayer } from '../../utils/prayerTimes';
+import { getPrayerTimesForDate, getUpcomingPrayer, PRAYER_LOCATION, PRAYER_METHOD_LABEL, PrayerTimeItem } from '../../utils/prayerTimes';
 
 /** Web Audio API chime synthesizer (harmonic gentle bell) */
 function playAdhanChime(): void {
@@ -90,37 +90,32 @@ export const PrayerTimesPage: React.FC = () => {
     return () => clearInterval(timer);
   }, [notificationEnabled]);
 
-  const weeklyData: WeeklyPrayerRow[] = [
-    { dayLabel: 'Hari Ini (Jumat)', subuh: '04:38', syuruq: '05:54', dzuhur: '12:02', ashar: '15:24', maghrib: '18:00', isya: '19:12' },
-    { dayLabel: 'Sabtu, 25 Juli', subuh: '04:38', syuruq: '05:54', dzuhur: '12:02', ashar: '15:24', maghrib: '18:00', isya: '19:12' },
-    { dayLabel: 'Minggu, 26 Juli', subuh: '04:39', syuruq: '05:55', dzuhur: '12:02', ashar: '15:25', maghrib: '18:01', isya: '19:13' },
-    { dayLabel: 'Senin, 27 Juli', subuh: '04:39', syuruq: '05:55', dzuhur: '12:03', ashar: '15:25', maghrib: '18:01', isya: '19:13' },
-    { dayLabel: 'Selasa, 28 Juli', subuh: '04:39', syuruq: '05:55', dzuhur: '12:03', ashar: '15:25', maghrib: '18:01', isya: '19:13' },
-    { dayLabel: 'Rabu, 29 Juli', subuh: '04:39', syuruq: '05:55', dzuhur: '12:03', ashar: '15:25', maghrib: '18:01', isya: '19:13' },
-    { dayLabel: 'Kamis, 30 Juli', subuh: '04:40', syuruq: '05:56', dzuhur: '12:03', ashar: '15:25', maghrib: '18:02', isya: '19:14' }
-  ];
+  const todayTimes: PrayerTimeItem[] = getPrayerTimesForDate(new Date());
 
-  const monthlyData: WeeklyPrayerRow[] = Array.from({ length: 30 }, (_, i) => {
+  const rowForOffset = (offsetDays: number): WeeklyPrayerRow => {
     const d = new Date();
-    d.setDate(d.getDate() + (i - 5));
-    const dayLabel = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(d);
-    const minuteOffset = Math.floor(i / 6);
-    const subuhMin = String(38 + (i % 2)).padStart(2, '0');
-    const dzuhurMin = String(2 + minuteOffset).padStart(2, '0');
-    const asharMin = String(24 + minuteOffset).padStart(2, '0');
-    const maghribMin = String(i % 3).padStart(2, '0');
-    const isyaMin = String(12 + (i % 3)).padStart(2, '0');
+    d.setDate(d.getDate() + offsetDays);
+    const times = getPrayerTimesForDate(d);
+    const at = (name: string) => times.find((t) => t.name === name)?.time ?? '—';
 
     return {
-      dayLabel,
-      subuh: `04:${subuhMin}`,
-      syuruq: '05:55',
-      dzuhur: `12:${dzuhurMin}`,
-      ashar: `15:${asharMin}`,
-      maghrib: `18:${maghribMin}`,
-      isya: `19:${isyaMin}`
+      dayLabel:
+        offsetDays === 0
+          ? 'Hari Ini'
+          : new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(d),
+      subuh: at('Subuh'),
+      syuruq: at('Syuruq'),
+      dzuhur: at('Dzuhur'),
+      ashar: at('Ashar'),
+      maghrib: at('Maghrib'),
+      isya: at('Isya'),
     };
-  });
+  };
+
+  // Real astronomy per date — no fabricated minute offsets.
+  const weeklyData: WeeklyPrayerRow[] = Array.from({ length: 7 }, (_, i) => rowForOffset(i));
+
+  const monthlyData: WeeklyPrayerRow[] = Array.from({ length: 30 }, (_, i) => rowForOffset(i - 5));
 
   const prayerColumns: DataTableColumn<WeeklyPrayerRow>[] = [
     { key: 'dayLabel', header: 'Hari & Tanggal', className: 'font-bold whitespace-nowrap' },
@@ -131,7 +126,7 @@ export const PrayerTimesPage: React.FC = () => {
     {
       key: 'maghrib',
       header: 'Maghrib',
-      className: 'font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap'
+      className: 'font-mono font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap'
     },
     { key: 'isya', header: 'Isya', className: 'font-mono whitespace-nowrap' }
   ];
@@ -144,6 +139,11 @@ export const PrayerTimesPage: React.FC = () => {
         subtitleKey="pages.prayer.subtitle"
       />
 
+      {/* Provenance: a schedule must say where it comes from and how precise it is. */}
+      <p className="text-[11px] text-slate-600 dark:text-slate-300 -mt-4">
+        Dihitung astronomis untuk {PRAYER_LOCATION.name} ({PRAYER_LOCATION.latitude.toFixed(4)}°, {PRAYER_LOCATION.longitude.toFixed(4)}°) • Metode {PRAYER_METHOD_LABEL} • Akurasi ±2 menit, verifikasi dengan pengumuman resmi DKM.
+      </p>
+
       {/* Main Grid: Schedule & Qibla Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left: Prayer Times Table */}
@@ -155,8 +155,8 @@ export const PrayerTimesPage: React.FC = () => {
                 onClick={() => setActiveTab('today')}
                 className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'today'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 Hari Ini
@@ -165,8 +165,8 @@ export const PrayerTimesPage: React.FC = () => {
                 onClick={() => setActiveTab('weekly')}
                 className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'weekly'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 Minggu Ini
@@ -175,8 +175,8 @@ export const PrayerTimesPage: React.FC = () => {
                 onClick={() => setActiveTab('monthly')}
                 className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
                   activeTab === 'monthly'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 Bulan Ini
@@ -211,7 +211,7 @@ export const PrayerTimesPage: React.FC = () => {
           {/* Today Cards Grid */}
           {activeTab === 'today' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {PRAYER_TIMES_TODAY.map((p, idx) => {
+              {todayTimes.map((p, idx) => {
                 const isCurrentUpcoming = p.name === upcoming.name;
                 return (
                   <motion.div
@@ -261,20 +261,20 @@ export const PrayerTimesPage: React.FC = () => {
         {/* Right: Qibla & Compass Widget */}
         <GlassCard className="lg:col-span-4 p-6 space-y-6 text-center" glow="emerald">
           <div className="flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs uppercase tracking-wider">
-            <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <Compass className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
             <span>Arah Kiblat Pejaten Timur</span>
           </div>
 
           <div className="w-40 h-40 rounded-full border-2 border-emerald-500/30 mx-auto flex items-center justify-center relative bg-slate-50 dark:bg-slate-900 shadow-inner">
             <div className="text-center space-y-1">
               <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono">295.2°</div>
-              <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider">
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
                 Barat - Laut
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Presisi posisi kiblat berjarak ±7.920 KM dari Pejaten Timur mengarah lurus ke Ka'bah Al-Mukarramah Makkah.
           </p>
         </GlassCard>

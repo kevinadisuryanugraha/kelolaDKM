@@ -24,6 +24,7 @@ const en: Record<string, any> = {
     zakatCalculator: 'Zakat Calculator',
     news: 'News & Articles',
     faqContact: 'FAQ & Contact',
+    privacy: 'Privacy Policy',
     dashboard: 'KelolaDKM System',
     public: 'Public Site',
     more: 'More',
@@ -94,6 +95,7 @@ const en: Record<string, any> = {
       financial: 'Financial Transparency',
       news: 'News & Islamic Articles',
       staff: 'Board & Imam Profiles',
+      privacy: 'Privacy Policy',
     },
   },
   exportModal: {

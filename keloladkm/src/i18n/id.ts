@@ -24,6 +24,7 @@ const id = {
     zakatCalculator: 'Kalkulator Zakat',
     news: 'Berita & Artikel',
     faqContact: 'FAQ & Kontak',
+    privacy: 'Kebijakan Privasi',
     dashboard: 'KelolaDKM System',
     public: 'Web Public',
     more: 'Lainnya',
@@ -94,6 +95,7 @@ const id = {
       financial: 'Transparansi Keuangan Kas',
       news: 'Berita & Artikel Islami',
       staff: 'Profil Pengurus & Imam',
+      privacy: 'Kebijakan Privasi',
     },
   },
   exportModal: {
