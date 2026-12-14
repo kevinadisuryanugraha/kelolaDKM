@@ -436,10 +436,39 @@ echo "✅ Deploy complete"
 - [ ] Nginx: tambahkan rate limiting di `/api/login` (5 request/menit per IP)
 - [ ] Cloudflare: enable WAF + Bot Fight Mode
 - [ ] Backup database otomatis: `./scripts/backup-db.sh` (tambahkan ke cron harian)
+- [ ] Backup offsite: set `OFFSITE_REMOTE` di `.env` (rclone remote, mis. `gdrive:keloladkm-backup`) — tanpa ini backup hanya ada di satu disk
 - [ ] File ini sudah di `.gitignore` — **JANGAN** commit ke public repo
 
 ---
 
-> Ditulis untuk: DKM Masjid Jami Nurul Iman Pejaten Timur
+## 🗄️ Backup Terjadwal (wajib sebelum produksi)
+
+Backup yang tidak dijadwalkan bukan backup. Pasang sekali di server:
+
+```bash
+# 1. rclone remote sekali saja (contoh Google Drive)
+rclone config            # buat remote bernama "gdrive"
+
+# 2. Uji manual dulu — harus berakhir tanpa WARNING
+export OFFSITE_REMOTE="gdrive:keloladkm-backup"
+cd /www/wwwroot/keloladkm-api && ./scripts/backup-db.sh
+
+# 3. Jadwalkan harian 02:00 (crontab -e)
+0 2 * * * cd /www/wwwroot/keloladkm-api && OFFSITE_REMOTE="gdrive:keloladkm-backup" ./scripts/backup-db.sh >> /var/log/keloladkm-backup.log 2>&1
+
+# 4. Buktikan pernah jalan
+ls -lh storage/backups/ && tail -5 /var/log/keloladkm-backup.log
+```
+
+Skrip memverifikasi integritas SQLite (`PRAGMA integrity_check`) sebelum menyalin
+ke offsite, dan gagal keras bila `rclone` belum terpasang.
+
+## 🔒 Visibilitas Repo
+
+Repo `kevinadisuryanugraha/kelolaDKM` sudah **privat** (15 Des 2026) karena
+riwayat lama memuat ledger masjid asli. Jangan kembalikan ke publik tanpa
+membersihkan riwayat lebih dulu (`git filter-repo`).
+
+---
 > Stack: React 19 + Laravel 13 + SQLite + Nginx + Cloudflare
 > Support: hubungi developer via WhatsApp DKM
