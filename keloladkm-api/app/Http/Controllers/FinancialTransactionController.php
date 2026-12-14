@@ -25,11 +25,22 @@ class FinancialTransactionController extends BaseApiController
         'recorded_by' => 'required|string',
         'status' => 'in:Pending,Approved,Rejected',
         'user_id' => 'nullable|exists:users,id',
+        // Idempotency key supplied by an offline client retry.
+        'client_ref' => 'nullable|string|max:100',
     ];
 
     public function store(Request $request)
     {
         $data = $request->validate($this->rules);
+
+        // A replayed offline write must not create a second transaction or move
+        // the balance twice. Return the row the first attempt created.
+        if (! empty($data['client_ref'])) {
+            $existing = FinancialTransaction::where('client_ref', $data['client_ref'])->first();
+            if ($existing) {
+                return $this->ok($existing);
+            }
+        }
 
         $record = DB::transaction(function () use ($request, $data) {
             $data['ref_number'] = ($data['type'] === 'Masuk' ? 'INV/' : 'EXP/')

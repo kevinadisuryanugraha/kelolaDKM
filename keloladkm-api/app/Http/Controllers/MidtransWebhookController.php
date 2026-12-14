@@ -49,6 +49,15 @@ class MidtransWebhookController extends Controller
             return $this->error('Signature webhook tidak valid.', 403);
         }
 
+        // A valid signature only proves Midtrans sent the notification. It does
+        // not prove the amount matches the donation we recorded, so a mismatched
+        // notification must never mark a different amount as paid.
+        if ((int) round((float) $validated['gross_amount']) !== (int) $donor->amount) {
+            report(new \RuntimeException('Midtrans gross_amount mismatch for order '.$donor->order_id));
+
+            return $this->error('Nominal notifikasi tidak cocok dengan donasi yang tercatat.', 422);
+        }
+
         try {
             $this->midtrans->applyWebhookStatus(
                 $donor,

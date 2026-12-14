@@ -17,12 +17,18 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             EnsureFrontendRequestsAreStateful::class,
+            // Token comes from an HttpOnly cookie (see AuthenticateFromCookie),
+            // then cookie-authenticated writes must pass the double-submit
+            // CSRF check before reaching any controller.
+            \App\Http\Middleware\AuthenticateFromCookie::class,
+            \App\Http\Middleware\VerifyApiCsrfToken::class,
         ]);
 
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            'csrf.api' => \App\Http\Middleware\VerifyApiCsrfToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

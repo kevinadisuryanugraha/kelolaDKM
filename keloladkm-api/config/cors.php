@@ -19,7 +19,12 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => explode(',', (string) env('CORS_ALLOWED_ORIGIN', 'https://keloladkm.masjidnuruliman-pejaten.or.id,http://localhost:3000,http://127.0.0.1:3000')),
+    // Comma-separated. Must list EVERY frontend origin explicitly: with
+    // supports_credentials=true a wildcard `*` is rejected by browsers.
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+        'CORS_ALLOWED_ORIGIN',
+        'https://keloladkm.pages.dev,https://keloladkm.masjidnuruliman-pejaten.or.id,http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173'
+    ))))),
 
     'allowed_origins_patterns' => [],
 

@@ -34,6 +34,7 @@ Route::get('cms-articles/{article}', [CMSArticleController::class, 'show']);
 // ── Auth ──
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+Route::get('auth/csrf', [AuthController::class, 'csrf']);
 Route::get('me', [AuthController::class, 'me'])->middleware('auth:sanctum');
 
 // Payment gateway (Midtrans closed loop)
@@ -57,11 +58,15 @@ Route::middleware('auth:sanctum')->group(function () {
         // Volunteers may record and update donation proof entries, but
         // deleting financial records requires treasurer-level roles.
         Route::apiResource('donor-records', DonorRecordController::class)->except(['destroy']);
-        Route::delete('donor-records/{donorRecord}', [DonorRecordController::class, 'destroy'])
-            ->middleware('role:super_admin|ketua_dkm|wakil_ketua|bendahara|admin_keuangan');
         Route::apiResource('qurban-participants', QurbanParticipantController::class);
         Route::patch('qurban-participants/{participant}/toggle-distributed', [QurbanParticipantController::class, 'toggleDistributed']);
     });
+
+    // Deleting a donation record is a treasurer decision. This route must stay
+    // outside the volunteer group above: middleware on nested routes is AND-ed,
+    // so a treasurer who is not also a volunteer was always refused (403).
+    Route::delete('donor-records/{donorRecord}', [DonorRecordController::class, 'destroy'])
+        ->middleware('role:super_admin|ketua_dkm|wakil_ketua|bendahara|admin_keuangan');
 
     // 3. Inventory & Facilities (Sarpras)
     Route::middleware('role:super_admin|admin_inventaris')->group(function () {

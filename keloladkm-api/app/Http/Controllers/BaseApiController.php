@@ -22,13 +22,20 @@ class BaseApiController extends Controller
     {
         $query = $this->model::query();
 
-        if ($request->has('search') && $this->searchable) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                foreach ($this->searchable as $col) {
-                    $q->orWhere($col, 'like', "%{$search}%");
-                }
-            });
+        if ($request->filled('search') && $this->searchable) {
+            // Strip LIKE wildcards so a search term cannot turn into "match every
+            // row" (`%`) or an arbitrary single-character scan (`_`).
+            $search = str_replace(['%', '_', chr(92)], '', (string) $request->input('search'));
+            if ($search === '') {
+                // A term made only of wildcards must match nothing, not everything.
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where(function ($q) use ($search) {
+                    foreach ($this->searchable as $col) {
+                        $q->orWhere($col, 'like', "%{$search}%");
+                    }
+                });
+            }
         }
 
         $perPage = $request->input('per_page', 50);

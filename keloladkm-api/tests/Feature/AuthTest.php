@@ -25,9 +25,14 @@ class AuthTest extends TestCase
             'password' => 'password123',
         ]);
 
+        // Token is delivered as an HttpOnly cookie; the JSON body must not
+        // contain it, otherwise any XSS on the site can steal the session.
         $response->assertStatus(200)
-            ->assertJsonStructure(['success', 'data' => ['user', 'token']])
+            ->assertJsonStructure(['success', 'data' => ['user']])
+            ->assertJsonMissingPath('data.token')
             ->assertJsonPath('data.user.email', $user->email);
+
+        $this->assertNotNull($response->getCookie(config('dkm.session_cookie'), false));
     }
 
     public function test_login_with_invalid_password(): void
