@@ -84,10 +84,17 @@ DB_DATABASE=/www/wwwroot/keloladkm.masjidnuruliman-pejaten.or.id/keloladkm-api/d
 # DB_USERNAME=keloladkm_user
 # DB_PASSWORD=<password-dari-aaPanel>
 
-# CORS — sesuaikan dengan domain frontend
-FRONTEND_URL="https://keloladkm.masjidnuruliman-pejaten.or.id"
-SANCTUM_STATEFUL_DOMAINS="keloladkm.masjidnuruliman-pejaten.or.id"
-SESSION_DOMAIN=".masjidnuruliman-pejaten.or.id"
+# CORS — daftar origin frontend yang boleh memanggil API (eksplisit, tanpa wildcard)
+CORS_ALLOWED_ORIGIN="https://keloladkm.pages.dev,https://keloladkm.masjidnuruliman-pejaten.or.id"
+CORS_SUPPORTS_CREDENTIALS=true
+
+# Sesi: token dikirim lewat cookie HttpOnly, bukan di body JSON.
+# Frontend dan API beda origin → SameSite=None (otomatis dipaksa Secure).
+SESSION_COOKIE_NAME=dkm_session
+SESSION_COOKIE_MINUTES=720
+SESSION_COOKIE_SAMESITE=none
+SESSION_COOKIE_DOMAIN=.masjidnuruliman-pejaten.or.id
+SESSION_COOKIE_SECURE=true
 ```
 
 ### 2.3 Generate key & migrate
@@ -103,11 +110,20 @@ php artisan db:seed --class=RoleSeeder --force
 php artisan route:list --path=api | head -15
 # → 58 routes terdaftar
 
-# Test login
-curl -X POST http://127.0.0.1:8000/api/login \
+# Test login — token TIDAK lagi ada di body; ia masuk ke cookie HttpOnly
+curl -i -X POST http://127.0.0.1:8000/api/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@masjidnuruliman.or.id","password":"<DEFAULT_ADMIN_PASSWORD>"}'
-# → {"success":true,"data":{"user":{...},"token":"1|..."}}
+  -d '{"email":"admin@masjidnuruliman.or.id","password":"<DEFAULT_ADMIN_PASSWORD>"}' \
+  -c cookies.txt
+# → {"success":true,"data":{"user":{...}}}
+# → Set-Cookie: dkm_session=...; secure; httponly; samesite=none
+# → Set-Cookie: XSRF-TOKEN=...
+
+# Cookie saja cukup untuk /api/me
+curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt http://127.0.0.1:8000/api/me   # 200
+
+# POST tanpa header CSRF harus ditolak
+curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt -X POST http://127.0.0.1:8000/api/logout   # 419
 ```
 
 ### 2.4 Jalankan dengan systemd (atau aaPanel Supervisor)
@@ -158,9 +174,19 @@ nano .env
 
 ```env
 VITE_API_URL=https://keloladkm.masjidnuruliman-pejaten.or.id/api
+VITE_SITE_URL=https://keloladkm.pages.dev
+
+# Opsional. Blok QRIS di /donasi dan /zakat HANYA dirender kalau gambar kode
+# pembayaran asli tersedia. Selama kosong, halaman menulis "kode QRIS diminta
+# langsung ke amil" — bukan menampilkan ikon QR yang tidak bisa dipindai.
+# VITE_QRIS_IMAGE_URL=/qris-nurul-iman.png
+# VITE_QRIS_NMID=ID10xxxxxxxxxx
 ```
 
 > ⚠️ Saat development: `http://localhost:8000/api`. Saat production: URL publik.
+> `npm run build` **menolak** `VITE_API_URL` kosong, `localhost`, atau non-`https`.
+> `VITE_SITE_URL` dipakai untuk canonical/sitemap — kalau kosong, canonical
+> jatuh ke `https://keloladkm.pages.dev`.
 
 ### 3.3 Build production
 
@@ -170,8 +196,22 @@ npm run build
 
 **Verifikasi:**
 ```bash
-ls dist/index.html dist/assets/*.js dist/sw.js dist/manifest.webmanifest
+ls dist/index.html dist/assets/*.js dist/sw.js dist/manifest.webmanifest dist/sitemap.xml dist/robots.txt
+ls dist/*.html              # 14 dokumen prarender datar (12 publik + login + 404)
+ls dist/donasi/bayar.html dist/zakat/bayar.html   # rute transaksional bersarang
+# Catatan: JANGAN dist/<rute>/index.html — Cloudflare Pages membalas 308 ke
+# /rute/ sehingga canonical & sitemap jadi tidak cocok. Untuk rute bersarang
+# (/donasi/bayar) bentuk yang benar justru dist/donasi/bayar.html.
 # Semua harus ada
+
+# Tiru cara Cloudflare Pages menjawab rute (vite preview TIDAK melakukannya)
+npm run serve:dist          # http://localhost:4174
+
+# Smoke test jujur: PASS / FAIL / SKIP
+SITE=https://keloladkm.pages.dev \
+API=https://keloladkm.masjidnuruliman-pejaten.or.id/api \
+EXPECTED_CANONICAL=https://keloladkm.pages.dev \
+npm run smoke
 ```
 
 ---
@@ -302,6 +342,47 @@ cd /www/wwwroot/keloladkm.masjidnuruliman-pejaten.or.id/keloladkm
 git pull && npm ci --production=false && npm run build
 # Nginx membaca dari folder dist/ → tidak perlu restart
 ```
+
+### Wajib sebelum deploy frontend
+
+1. `VITE_SITE_URL` harus di-set (Cloudflare Pages → Settings → Environment
+   variables). Tanpa itu canonical/sitemap/robots menunjuk host default
+   `https://keloladkm.pages.dev`, bukan domain masjid.
+2. `VITE_API_URL` harus https dan bukan localhost, kalau tidak `vite build`
+   menolak jalan (`ALLOW_LOCAL_API=true` hanya untuk uji lokal).
+3. Rute publik baru wajib punya entri di `src/lib/routeContent.ts`. Kalau tidak,
+   `npm run seo` berhenti dengan `[seo] no static content for route ...` —
+   disengaja, supaya tidak ada halaman hasil prerender yang kosong.
+
+```bash
+# cek cepat setelah build, sebelum upload
+node scripts/serve-dist.mjs 4174 &
+SITE=http://localhost:4174 API=https://<host-api>/api   EXPECTED_CANONICAL=https://<domain> node scripts/smoke-prod.mjs
+# target: semua PASS. Cek header (CSP/HSTS/nosniff) hanya jalan di host asli,
+# di server lokal 4 cek itu SKIP.
+```
+
+### Deploy ke Cloudflare Pages (dipakai sekarang)
+
+```bash
+# build harus di lokal, Pages hanya menerima hasil upload
+VITE_SITE_URL=https://keloladkm.pages.dev VITE_API_URL=https://<host-api>/api   npm run build
+
+WRANGLER_HIDE_BANNER=true npx wrangler pages deploy dist   --project-name keloladkm --branch main --commit-dirty=true
+
+# bukti pasca-deploy
+SITE=https://keloladkm.pages.dev EXPECTED_CANONICAL=https://keloladkm.pages.dev   node scripts/smoke-prod.mjs
+```
+
+Dua jebakan yang sudah pernah menggigit:
+
+1. `public/_redirects` **tidak boleh** berisi `/* /index.html 200`. Pages
+   mengevaluasi redirect sebelum aset, jadi catch-all membuat semua HTML
+   prerender tidak terpakai dan setiap rute memakai judul beranda. Sekarang
+   hanya `/dashboard` (dan turunannya) yang diarahkan ke shell.
+2. `prerender-seo.mjs` menulis `<rute>.html` datar, bukan
+   `<rute>/index.html`. Bentuk direktori memicu 308 ke bentuk bergaris miring,
+   berbeda dari canonical dan sitemap.
 
 ### Full redeploy (script)
 ```bash

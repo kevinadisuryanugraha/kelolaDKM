@@ -1,0 +1,36 @@
+{
+  "generation_hash": "467eb8105aa1515d77f3",
+  "inputs": {
+    "jinja2_version": "3.1.6",
+    "project_root": "C:\\laragon\\www\\porto-apps\\Masjid-Nurul-Iman",
+    "renderer_sha256": "b866e2bbb649d93ea30ed0a3bf01d1fec030002c0a5a82f5bd958746b432a904",
+    "resolved_values": {
+      "customization.workflow.activation_steps_append": [],
+      "customization.workflow.activation_steps_prepend": [],
+      "customization.workflow.on_complete": "",
+      "customization.workflow.persistent_facts": []
+    },
+    "skill_root": "C:\\Users\\KevinAdisuryaNugraha\\.agents\\skills\\bmad-retrospective",
+    "source_sha256": {
+      "references/acceptance-verdict.md": "3d589d204d0040c10e4bbfab3e446fb0e41163598c8edebeeceeb184a9bcd3f1",
+      "references/aggregate-views.md": "985733daf701b0d3508764d428033128a7ea48fadea493e00a59a1b17d88fd34",
+      "references/evidence-gathering.md": "d5933391a74c535b1df782e9c0f84c5b375c82940420bc7953ff88c970202687",
+      "references/retro-document.md": "41d2fc84c1739791816a1908a40fa5393fe3ab3d74890067bc4151130b651e66",
+      "references/team-discussion.md": "dec27941b7a5056b2bdd5d160d9769806aa95e2ed3452234fbf3bf47b0831d7d",
+      "workflow.md": "eae22c22b372c825a2462386c72aa927d4102a7ea15e99685cca30ac6bfde559"
+    }
+  },
+  "outputs": {
+    "references/acceptance-verdict.md": "3d589d204d0040c10e4bbfab3e446fb0e41163598c8edebeeceeb184a9bcd3f1",
+    "references/aggregate-views.md": "752e1cd40ae4163ecf3ac84d821184ec81e5a2cb44bb3d243c0b2291705903ff",
+    "references/evidence-gathering.md": "51808ca3738a362a76be512505b6cc796ab44a6fb1d1a70320685424bd52f803",
+    "references/retro-document.md": "ee3d35178ce765e7f31cbce86135bb1277bc79aee573cdbf2faa7e09d3a54abe",
+    "references/team-discussion.md": "dec27941b7a5056b2bdd5d160d9769806aa95e2ed3452234fbf3bf47b0831d7d",
+    "workflow.md": "cc0bdc2e961b8aecd27a8f4bc776d32d3d4d23172bc36ab7fd8c6fa067bf8901"
+  },
+  "project_root": "C:\\laragon\\www\\porto-apps\\Masjid-Nurul-Iman",
+  "project_slug": "masjid-nurul-iman",
+  "root_hash": "f0c51002c47d",
+  "schema_version": 1,
+  "skill": "bmad-retrospective"
+}
