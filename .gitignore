@@ -5,3 +5,23 @@ TPQ-Nurul-Rahmanil-Achyar/
 .DS_Store
 Thumbs.db
 *.log
+
+# ── Artefak audit lokal (skill desain/a11y), bukan sumber ──
+keloladkm/.taste-skill/
+.tmp-a11y-*.json
+
+# ── Data keuangan masjid: never public ──
+# The GitHub repository is public. Ledger exports (LPK, buku kas, rekening
+# koran) and internal product documents must stay out of the working tree that
+# is pushed, otherwise donor and salary data are downloadable by anyone.
+data_masjid/
+PRD-KelolaDKM.pdf
+PRD-KelolaDKM.md
+PRD-KelolaDKM.docx
+
+# ── Artefak Playwright ──
+keloladkm/test-results/
+keloladkm/playwright-report/
+
+# ── Skrip bantu lokal ──
+keloladkm/.tmp/
