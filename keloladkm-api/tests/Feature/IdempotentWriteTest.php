@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\DonationCampaign;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -21,6 +23,13 @@ class IdempotentWriteTest extends TestCase
     {
         parent::setUp();
         $this->seed(\RoleSeeder::class);
+
+        // RoleSeeder derives the sample password from DEFAULT_ADMIN_PASSWORD, which
+          // differs between local .env and CI (.env.example). Pin it so this test
+          // proves idempotency and not whatever the environment happens to hold.
+        User::where('email', 'bendahara@masjidnuruliman.or.id')->firstOrFail()
+            ->forceFill(['password' => Hash::make('password123')])
+            ->save();
 
         $login = $this->postJson('/api/login', [
             'email' => 'bendahara@masjidnuruliman.or.id',

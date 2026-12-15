@@ -116,7 +116,13 @@ class RoleSeeder extends Seeder
         Role::findByName('jamaah_donatur')->syncPermissions($viewerPermissions);
 
         // Default password helper (from .env or local fallback)
-        $defaultPassword = bcrypt((string) env('DEFAULT_ADMIN_PASSWORD', 'password123'));
+        $configuredPassword = env('DEFAULT_ADMIN_PASSWORD');
+        if (app()->environment('production') && blank($configuredPassword)) {
+            throw new \RuntimeException(
+                'DEFAULT_ADMIN_PASSWORD wajib diisi sebelum menjalankan RoleSeeder di produksi.'
+            );
+        }
+        $defaultPassword = bcrypt((string) ($configuredPassword ?: 'password123'));
 
         // Seed sample users for each primary role
         $sampleUsers = [
