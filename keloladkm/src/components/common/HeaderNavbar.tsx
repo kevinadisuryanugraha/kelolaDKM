@@ -113,9 +113,11 @@ export const HeaderNavbar: React.FC = () => {
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div className="flex flex-col">
-            <h1 className="font-bold text-sm sm:text-base leading-tight text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
+            {/* Bukan <h1>: setiap halaman publik sudah punya h1 sendiri di
+                PageHeader. h1 ganda di navbar membuat hierarki heading kabur. */}
+            <span className="font-bold text-sm sm:text-base leading-tight text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
               {MASJID_INFO.name}
-            </h1>
+            </span>
             <span className="text-[10px] sm:text-[11px] text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap">
               Pejaten Timur, Jakarta Selatan
             </span>

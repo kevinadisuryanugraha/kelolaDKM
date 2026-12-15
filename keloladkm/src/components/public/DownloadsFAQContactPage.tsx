@@ -53,7 +53,7 @@ export const DownloadsFAQContactPage: React.FC = () => {
                 <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] rounded-full border border-emerald-500/20">
                   {doc.category}
                 </span>
-                <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-2 mt-1">{doc.title}</h4>
+                <h3 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-2 mt-1">{doc.title}</h3>
                 <p className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">
                   {doc.category} • diperbarui {doc.uploadDate}
                 </p>

@@ -1,0 +1,55 @@
+name: Deploy Drift
+
+# Repo hijau tidak berarti produk hijau. Cloudflare Pages dipakai dalam mode
+# upload manual, jadi setiap kali seseorang lupa mengunggah `dist/`, jamaah
+# tetap melihat build lama sementara CI menyebut semua baik-baik saja
+# (kejadian 14–15 Des 2026: 7 commit tertinggal di live).
+#
+# Workflow ini membandingkan build commit terbaru dengan situs live dan gagal
+# bila berbeda. Sengaja dipisah dari `CI` agar tidak memblokir merge — yang
+# perlu merah adalah sinyal "belum tayang", bukan "kode ditolak".
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 1 * * *' # harian 08:00 WIB, menangkap perubahan di luar repo
+  workflow_dispatch:
+
+jobs:
+  deploy-drift:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keloladkm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: keloladkm/package-lock.json
+      - run: npm ci
+      # Build persis seperti produksi: env dari .env.production, bukan dummy.
+      - name: Build bundle produksi
+        env:
+          VITE_SITE_URL: https://keloladkm.pages.dev
+          VITE_API_URL: https://keloladkm.masjidnuruliman-pejaten.or.id/api
+        run: npm run build
+      - name: Bandingkan dengan situs live
+        env:
+          SITE: https://keloladkm.pages.dev
+        run: node scripts/check-deploy-drift.mjs
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo '## Status deploy Cloudflare Pages'
+            if [ "${{ job.status }}" = "success" ]; then
+              echo 'Live sudah memakai build commit ini.'
+            else
+              echo 'Live **tertinggal** dari commit ini — unggah `keloladkm/dist` ke Cloudflare Pages.'
+              echo ''
+              echo 'Langkah: `npm run build` (dengan `VITE_API_URL` produksi) lalu `npx wrangler pages deploy dist --project-name=keloladkm`.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

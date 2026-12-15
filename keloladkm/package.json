@@ -8,6 +8,7 @@
     "build": "vite build && npm run seo",
     "seo": "tsx scripts/prerender-seo.mjs",
     "smoke": "node scripts/smoke-prod.mjs",
+    "check:drift": "node scripts/check-deploy-drift.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

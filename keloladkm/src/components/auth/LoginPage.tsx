@@ -118,7 +118,7 @@ export const LoginPage: React.FC = () => {
       {/* ────────── LEFT SIDE: Form & Authentication ────────── */}
       <div className="w-full lg:w-[45%] flex flex-col justify-between p-6 sm:p-10 lg:p-12 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
         {/* Brand Header */}
-        <div className="flex items-center justify-between">
+        <header className="flex items-center justify-between">
           <div
             onClick={() => setPublicSubTab('home')}
             className="flex items-center gap-3 cursor-pointer group"
@@ -142,9 +142,11 @@ export const LoginPage: React.FC = () => {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Beranda
           </button>
-        </div>
+        </header>
 
-        {/* Center Form Section */}
+        {/* Center Form Section — satu landmark <main> supaya axe tidak lagi
+            melaporkan landmark-one-main / region pada halaman login. */}
+        <main className="flex-1 flex items-center">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -314,17 +316,18 @@ export const LoginPage: React.FC = () => {
               {t('loginPage.backHome')}
             </button>
           </div>
-        </motion.div>
+          </motion.div>
+        </main>
 
         {/* Footer info */}
-        <div className="hidden sm:flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4 mt-auto">
+        <footer className="hidden sm:flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 pt-4 mt-auto">
           <span>© 2026 {MASJID_INFO.name}</span>
           <span className="font-mono text-[10px]">KelolaDKM v2.4</span>
-        </div>
+        </footer>
       </div>
 
       {/* ────────── RIGHT SIDE: Interactive 3D Parallax Showcase ────────── */}
-      <div
+      <aside
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         className="hidden lg:flex w-[55%] bg-slate-100/90 dark:bg-slate-950 relative overflow-hidden flex-col items-center justify-center p-12 select-none border-l border-slate-200/50 dark:border-slate-800 cursor-pointer"
@@ -503,7 +506,7 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
         </motion.div>
-      </div>
+      </aside>
     </div>
   );
 };

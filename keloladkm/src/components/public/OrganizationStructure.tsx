@@ -30,9 +30,10 @@ export const OrganizationStructure: React.FC = () => {
       {/* Organizational Hierarchy Chart */}
       <GlassCard className="p-6 sm:p-10 space-y-10" glow="emerald" hoverEffect={false}>
         <div className="text-center space-y-1">
-          <h3 className="font-bold text-xl text-slate-900 dark:text-white">
+          {/* h2, bukan h3: bagan ini anak langsung PageHeader (h1). */}
+          <h2 className="font-bold text-xl text-slate-900 dark:text-white">
             Bagan Hierarki Pengurus Harian
-          </h3>
+          </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300">Pilih salah satu pengurus untuk melihat detail profil & kontak di bawah</p>
         </div>
 
@@ -62,9 +63,9 @@ export const OrganizationStructure: React.FC = () => {
                 {ketua.position}
               </span>
               
-              <h4 className="font-bold text-base text-slate-900 dark:text-white mt-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+              <h3 className="font-bold text-base text-slate-900 dark:text-white mt-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
                 {ketua.name}
-              </h4>
+              </h3>
               
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{ketua.department}</p>
 
@@ -110,9 +111,9 @@ export const OrganizationStructure: React.FC = () => {
                   {staff.position}
                 </span>
                 
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white mt-1.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white mt-1.5 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
                   {staff.name}
-                </h4>
+                </h3>
                 
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{staff.department}</p>
 

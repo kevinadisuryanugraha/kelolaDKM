@@ -33,7 +33,7 @@ export const AboutSection: React.FC = () => {
               </div>
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-lg">H. Hamdani</h3>
+              <h2 className="font-bold text-slate-900 dark:text-white text-lg">H. Hamdani</h2>
               <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
                 Ketua DKM Masjid Jami Nurul Iman
               </p>
@@ -66,7 +66,7 @@ export const AboutSection: React.FC = () => {
             <div className="p-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-2xl border border-emerald-500/20">
               <Target className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-xl text-slate-900 dark:text-white">Visi & Misi Strategis</h3>
+            <h2 className="font-bold text-xl text-slate-900 dark:text-white">Visi & Misi Strategis</h2>
           </div>
 
           <div className="space-y-4 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
@@ -111,7 +111,7 @@ export const AboutSection: React.FC = () => {
             <div className="p-3 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-2xl border border-amber-500/20">
               <ShieldCheck className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-xl text-slate-900 dark:text-white">Nilai-Nilai Utama DKM</h3>
+            <h2 className="font-bold text-xl text-slate-900 dark:text-white">Nilai-Nilai Utama DKM</h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -142,7 +142,7 @@ export const AboutSection: React.FC = () => {
       <GlassCard className="p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>
         <div className="flex items-center gap-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
           <History className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
-          <h3 className="font-bold text-xl text-slate-900 dark:text-white">Sejarah & Milestones Perjalanan</h3>
+          <h2 className="font-bold text-xl text-slate-900 dark:text-white">Sejarah & Milestones Perjalanan</h2>
         </div>
 
         <div className="relative border-l-2 border-emerald-500/30 ml-4 space-y-8 pl-6 text-xs sm:text-sm">
@@ -156,7 +156,7 @@ export const AboutSection: React.FC = () => {
             <span className="font-mono font-bold text-amber-700 dark:text-amber-400 text-xs px-2 py-0.5 bg-amber-500/10 rounded-md border border-amber-500/20">
               Tahun 1985
             </span>
-            <h4 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Awal Pendirian Musholla Nurul Iman</h4>
+            <h3 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Awal Pendirian Musholla Nurul Iman</h3>
             <p className="text-slate-600 dark:text-slate-300 mt-1">
               Didirikan oleh para tokoh warga Pejaten Timur di atas tanah wakaf seluas 350m² sebagai sarana ibadah warga RT 08.
             </p>
@@ -173,7 +173,7 @@ export const AboutSection: React.FC = () => {
             <span className="font-mono font-bold text-amber-700 dark:text-amber-400 text-xs px-2 py-0.5 bg-amber-500/10 rounded-md border border-amber-500/20">
               Tahun 2008
             </span>
-            <h4 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Renovasi Besar & Pemugaran Menjadi Masjid Jami</h4>
+            <h3 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Renovasi Besar & Pemugaran Menjadi Masjid Jami</h3>
             <p className="text-slate-600 dark:text-slate-300 mt-1">
               Diubah status menjadi Masjid Jami Nurul Iman dengan perluasan bangunan 2 lantai dan pengesahan Sertifikat Wakaf resmi.
             </p>
@@ -190,7 +190,7 @@ export const AboutSection: React.FC = () => {
             <span className="font-mono font-bold text-amber-700 dark:text-amber-400 text-xs px-2 py-0.5 bg-amber-500/10 rounded-md border border-amber-500/20">
               Tahun 2026
             </span>
-            <h4 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Peluncuran Digitalisasi KelolaDKM Enterprise</h4>
+            <h3 className="font-bold text-slate-900 dark:text-white text-base mt-1.5">Peluncuran Digitalisasi KelolaDKM Enterprise</h3>
             <p className="text-slate-600 dark:text-slate-300 mt-1">
               Penerapan sistem terpadu akuntansi kas, pencatatan ZISWAF, scanner inventaris, dan portal publik jamaah.
             </p>
@@ -200,10 +200,10 @@ export const AboutSection: React.FC = () => {
 
       {/* Lokasi Peta Google Maps */}
       <section className="space-y-4">
-        <h3 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
+        <h2 className="font-bold text-xl text-slate-900 dark:text-white flex items-center gap-2">
           <MapPin className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
           <span>Lokasi Fisik Masjid Jami Nurul Iman</span>
-        </h3>
+        </h2>
         <MasjidGoogleMap />
       </section>
     </div>

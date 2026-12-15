@@ -42,7 +42,8 @@ export const ImamMuadzinKhatib: React.FC = () => {
               </div>
 
               <div className="pt-2">
-                <h3 className="font-bold text-lg text-slate-900 dark:text-white">{item.name}</h3>
+                {/* h2: kartu ini anak langsung PageHeader (h1); h3 melompati satu level. */}
+                <h2 className="font-bold text-lg text-slate-900 dark:text-white">{item.name}</h2>
                 <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">{item.role}</p>
               </div>
 

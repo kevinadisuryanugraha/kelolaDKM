@@ -207,9 +207,10 @@ export const PublicFinancialReport: React.FC = () => {
       <GlassCard className="p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="font-bold text-lg text-slate-900 dark:text-white">
+            {/* h2, bukan h3: kartu ini anak langsung PageHeader (h1). */}
+            <h2 className="font-bold text-lg text-slate-900 dark:text-white">
               Grafik Tren Pemasukan vs Pengeluaran Kas ({periodLabel})
-            </h3>
+            </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Visualisasi komparasi arus kas masuk dan keluar masjid per hari</p>
           </div>
           <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 self-start sm:self-auto">

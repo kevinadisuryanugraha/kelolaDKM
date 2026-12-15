@@ -29,7 +29,10 @@ export const Footer: React.FC = () => {
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">{MASJID_INFO.name}</h3>
+                {/* Level 2/3, not 3/4: the footer sits after the page's <h1>/<h2> blocks,
+            so starting at <h3> skipped a level and axe flagged heading-order on
+            every public route. */}
+        <h2 className="font-bold text-white text-base">{MASJID_INFO.name}</h2>
                 <p className="text-xs text-emerald-400 font-medium">Pejaten Timur, Jakarta Selatan</p>
               </div>
             </div>
@@ -54,9 +57,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 2: Navigation & Public Pages */}
           <div className="space-y-3">
-            <h4 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
+            <h3 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
               {t('footer.services')}
-            </h4>
+            </h3>
             <ul className="space-y-2 text-xs">
               {[
                 { labelKey: 'footer.links.prayer', tab: 'prayer_times' },
@@ -86,9 +89,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 3: Donasi & Bank Syariah Accounts */}
           <div className="space-y-3">
-            <h4 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
+            <h3 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
               {t('footer.accounts')}
-            </h4>
+            </h3>
             <div className="space-y-2.5 text-xs">
               {MASJID_INFO.bankAccounts.map((acc, idx) => (
                 <div key={idx} className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
@@ -102,9 +105,9 @@ export const Footer: React.FC = () => {
 
           {/* Col 4: KelolaDKM System & QRIS */}
           <div className="space-y-3">
-            <h4 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
+            <h3 className="font-bold text-sm text-white uppercase tracking-wider border-b border-emerald-800/60 pb-2">
               {t('footer.system')}
-            </h4>
+            </h3>
             <p className="text-xs text-slate-400">
               {t('footer.systemDesc')}
             </p>
