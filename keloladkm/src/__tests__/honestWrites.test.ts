@@ -15,7 +15,12 @@ const root = path.resolve(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const DATA_SERVICE = read('src/api/dataService.ts');
-const APP_CONTEXT = read('src/context/AppContext.tsx');
+// Provider dan aksi tulisnya dipisah (AppContext hanya merangkai), jadi guard
+// membaca keduanya sebagai satu sumber.
+const APP_CONTEXT = [
+  read('src/context/AppContext.tsx'),
+  read('src/context/app/useDataActions.ts'),
+].join('\n');
 const DASHBOARD = read('src/components/dashboard/DashboardMain.tsx');
 const KEUANGAN = read('src/components/dashboard/KeuanganModule.tsx');
 
@@ -68,9 +73,10 @@ describe('approval and unsaved records', () => {
   });
 
   it('only moves campaign totals after the server accepted the donation', () => {
-    const block = APP_CONTEXT.slice(
-      APP_CONTEXT.indexOf('const addDonorRecord'),
-      APP_CONTEXT.indexOf('const addQurbanParticipant'),
+    const actions = read('src/context/app/useDataActions.ts');
+    const block = actions.slice(
+      actions.indexOf('const addDonorRecord'),
+      actions.indexOf('const addQurbanParticipant'),
     );
     expect(block).toContain("outcome.status === 'ok'");
     expect(block).toContain('collectedAmount: c.collectedAmount + donor.amount');

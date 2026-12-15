@@ -46,6 +46,15 @@ import {
 } from '../api/dataService';
 import type { MutationOutcome } from '../api/dataService';
 import {
+  getInitialSubTab,
+  getInitialTab,
+  loadFromStorage,
+  migrateDataVersion,
+  saveToStorage,
+} from './app/storage';
+import { useNotifications, usePersistedState, useToasts, type ToastNotification } from './app/hooks';
+import { useDataActions } from './app/useDataActions';
+import {
   getMe, logout as apiLogout, SESSION_EXPIRED_EVENT, readCookie, XSRF_COOKIE,
   updateTransaction as apiUpdateTransaction,
   toggleQurbanDistributed as apiToggleQurban,
@@ -53,12 +62,6 @@ import {
   updateArticle as apiUpdateArticleAPI,
   deleteArticle as apiDeleteArticle,
 } from '../api/client';
-
-interface ToastNotification {
-  id: string;
-  type: 'success' | 'info' | 'warning' | 'error';
-  message: string;
-}
 
 interface AppContextType {
   activeAppTab: 'public' | 'dashboard';
@@ -160,71 +163,24 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // ── Storage Version Migration (Ensures fresh real mosque data across all visitor browsers) ──
-  // Bump this version whenever the local seed/mock shape changes. The label
-  // must NOT claim "real data": seed data is mock data (demo builds only).
-  const DKM_DATA_VERSION = 'v2026_12_honest_seed_v4';
-  try {
-    const currentVersion = localStorage.getItem('dkm_data_version');
-    if (currentVersion !== DKM_DATA_VERSION) {
-      localStorage.removeItem('dkm_transactions');
-      localStorage.removeItem('dkm_accounts');
-      localStorage.removeItem('dkm_budgets');
-      localStorage.removeItem('dkm_campaigns');
-      localStorage.removeItem('dkm_donorRecords');
-      localStorage.removeItem('dkm_notifications');
-      localStorage.setItem('dkm_data_version', DKM_DATA_VERSION);
-    }
-  } catch {
-    /* ignore */
-  }
-
-  // ── localStorage helpers ──
-  const loadFromStorage = <T,>(key: string, fallback: T): T => {
-    try { const raw = localStorage.getItem(`dkm_${key}`); return raw ? JSON.parse(raw) : fallback; }
-    catch { return fallback; }
-  };
-
-  const getInitialTab = (): 'public' | 'dashboard' => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const tab = params.get('tab');
-      if (tab === 'dashboard' || tab === 'public') return tab;
-      const raw = localStorage.getItem('dkm_activeAppTab');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed === 'dashboard' || parsed === 'public') return parsed;
-      }
-    } catch { /* fallback */ }
-    return 'public';
-  };
-
-  const getInitialSubTab = (type: 'public' | 'dashboard'): string => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const urlTab = params.get('tab') || 'public';
-      const urlSub = params.get('sub');
-      if (urlTab === type && urlSub) return urlSub;
-      const raw = localStorage.getItem(`dkm_${type}SubTab`);
-      if (raw) return JSON.parse(raw);
-    } catch { /* fallback */ }
-    return type === 'dashboard' ? 'overview' : 'home';
-  };
+  // Data seed lama dibuang sekali per versi; daftar key-nya ada di storage.ts
+  // supaya tidak ada key yang terlewat.
+  migrateDataVersion();
 
   const [activeAppTab, setActiveAppTab] = useState<'public' | 'dashboard'>(getInitialTab);
   const [publicSubTab, setPublicSubTab] = useState<string>(() => getInitialSubTab('public'));
   const [dashboardSubTab, setDashboardSubTab] = useState<string>(() => getInitialSubTab('dashboard'));
 
   useEffect(() => {
-    localStorage.setItem('dkm_activeAppTab', JSON.stringify(activeAppTab));
+    saveToStorage('activeAppTab', activeAppTab);
   }, [activeAppTab]);
 
   useEffect(() => {
-    localStorage.setItem('dkm_publicSubTab', JSON.stringify(publicSubTab));
+    saveToStorage('publicSubTab', publicSubTab);
   }, [publicSubTab]);
 
   useEffect(() => {
-    localStorage.setItem('dkm_dashboardSubTab', JSON.stringify(dashboardSubTab));
+    saveToStorage('dashboardSubTab', dashboardSubTab);
   }, [dashboardSubTab]);
 
   // Auth
@@ -348,18 +304,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Produksi mulai dari kosong. Mock data hanya untuk demo/dev (demoSeed),
   // supaya tidak ada angka masjid palsu yang tampil sebagai data nyata.
-  const [transactions, setTransactions] = useState<FinancialTransaction[]>(() => loadFromStorage('transactions', demoSeed(FINANCIAL_TRANSACTIONS)));
-  const [accounts, setAccounts] = useState<FinancialAccount[]>(() => loadFromStorage('accounts', demoSeed(COA_ACCOUNTS)));
-  const [budgets, setBudgets] = useState<BudgetPlan[]>(() => loadFromStorage('budgets', demoSeed(BUDGET_PLANS)));
-  const [campaigns, setCampaigns] = useState<DonationCampaign[]>(() => loadFromStorage('campaigns', demoSeed(DONATION_CAMPAIGNS)));
-  const [donorRecords, setDonorRecords] = useState<DonorRecord[]>(() => loadFromStorage('donorRecords', demoSeed(DONOR_RECORDS)));
-  const [qurbanParticipants, setQurbanParticipants] = useState<QurbanParticipant[]>(() => loadFromStorage('qurbanParticipants', demoSeed(QURBAN_PARTICIPANTS)));
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(() => loadFromStorage('inventoryItems', demoSeed(INVENTORY_ITEMS)));
-  const [roomBookings, setRoomBookings] = useState<RoomBooking[]>(() => loadFromStorage('roomBookings', demoSeed(ROOM_BOOKINGS)));
-  const [letters, setLetters] = useState<OfficialLetter[]>(() => loadFromStorage('letters', demoSeed(OFFICIAL_LETTERS)));
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => loadFromStorage('auditLogs', demoSeed(AUDIT_LOGS)));
-  const [kajianEvents, setKajianEvents] = useState<KajianEvent[]>(() => loadFromStorage('kajianEvents', demoSeed(KAJIAN_EVENTS)));
-  const [articles, setArticles] = useState<CMSArticle[]>(() => loadFromStorage('articles', demoSeed(CMS_ARTICLES)));
+  const [transactions, setTransactions] = usePersistedState<FinancialTransaction[]>('transactions', () => demoSeed(FINANCIAL_TRANSACTIONS));
+  const [accounts, setAccounts] = usePersistedState<FinancialAccount[]>('accounts', () => demoSeed(COA_ACCOUNTS));
+  const [budgets, setBudgets] = usePersistedState<BudgetPlan[]>('budgets', () => demoSeed(BUDGET_PLANS));
+  const [campaigns, setCampaigns] = usePersistedState<DonationCampaign[]>('campaigns', () => demoSeed(DONATION_CAMPAIGNS));
+  const [donorRecords, setDonorRecords] = usePersistedState<DonorRecord[]>('donorRecords', () => demoSeed(DONOR_RECORDS));
+  const [qurbanParticipants, setQurbanParticipants] = usePersistedState<QurbanParticipant[]>('qurbanParticipants', () => demoSeed(QURBAN_PARTICIPANTS));
+  const [inventoryItems, setInventoryItems] = usePersistedState<InventoryItem[]>('inventoryItems', () => demoSeed(INVENTORY_ITEMS));
+  const [roomBookings, setRoomBookings] = usePersistedState<RoomBooking[]>('roomBookings', () => demoSeed(ROOM_BOOKINGS));
+  const [letters, setLetters] = usePersistedState<OfficialLetter[]>('letters', () => demoSeed(OFFICIAL_LETTERS));
+  const [auditLogs, setAuditLogs] = usePersistedState<AuditLog[]>('auditLogs', () => demoSeed(AUDIT_LOGS));
+  const [kajianEvents, setKajianEvents] = usePersistedState<KajianEvent[]>('kajianEvents', () => demoSeed(KAJIAN_EVENTS));
+  const [articles, setArticles] = usePersistedState<CMSArticle[]>('articles', () => demoSeed(CMS_ARTICLES));
 
   // Records written while the API was unreachable. They are shown to the user
   // as "belum tersinkron" instead of being dressed up as saved data.
@@ -422,79 +378,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     '🕌 Selamat Datang di Masjid Jami Nurul Iman Pejaten Timur • Jadwal Sholat Harian Diperbarui Otomatis • Kajian Subuh & Majelis Ta\'lim Rutin • Infaq & ZIS melalui rekening BSI resmi atau amil DKM'
   );
 
-  const [notifications, setNotifications] = useState<DashboardNotification[]>(() =>
-    loadFromStorage('notifications', demoSeed(DEFAULT_NOTIFICATIONS))
-  );
-
-  const [toasts, setToasts] = useState<ToastNotification[]>([]);
+  const { toasts, showToast, dismissToast } = useToasts();
+  const {
+    notifications,
+    unreadCount: unreadNotificationsCount,
+    markAsRead: markNotificationAsRead,
+    markAllAsRead: markAllNotificationsAsRead,
+    clearAll: clearAllNotifications,
+    add: addNotification,
+  } = useNotifications(showToast);
   const [exportDocument, setExportDocument] = useState<{ title: string; data: any[] } | null>(null);
   const [donationTarget, setDonationTarget] = useState<DonationCampaign | null>(null);
   const [zakatDraft, setZakatDraft] = useState<{ type: string; total: number } | null>(null);
 
-  // ── Persist data mutations ──
-  useEffect(() => { localStorage.setItem('dkm_transactions', JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { localStorage.setItem('dkm_accounts', JSON.stringify(accounts)); }, [accounts]);
-  useEffect(() => { localStorage.setItem('dkm_budgets', JSON.stringify(budgets)); }, [budgets]);
-  useEffect(() => { localStorage.setItem('dkm_campaigns', JSON.stringify(campaigns)); }, [campaigns]);
-  useEffect(() => { localStorage.setItem('dkm_donorRecords', JSON.stringify(donorRecords)); }, [donorRecords]);
-  useEffect(() => { localStorage.setItem('dkm_qurbanParticipants', JSON.stringify(qurbanParticipants)); }, [qurbanParticipants]);
-  useEffect(() => { localStorage.setItem('dkm_inventoryItems', JSON.stringify(inventoryItems)); }, [inventoryItems]);
-  useEffect(() => { localStorage.setItem('dkm_roomBookings', JSON.stringify(roomBookings)); }, [roomBookings]);
-  useEffect(() => { localStorage.setItem('dkm_letters', JSON.stringify(letters)); }, [letters]);
-  useEffect(() => { localStorage.setItem('dkm_auditLogs', JSON.stringify(auditLogs)); }, [auditLogs]);
-  useEffect(() => { localStorage.setItem('dkm_kajianEvents', JSON.stringify(kajianEvents)); }, [kajianEvents]);
-  useEffect(() => { localStorage.setItem('dkm_articles', JSON.stringify(articles)); }, [articles]);
-  useEffect(() => { localStorage.setItem('dkm_notifications', JSON.stringify(notifications)); }, [notifications]);
-
-  const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
-
-  const markNotificationAsRead = useCallback((id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
-  }, []);
-
-  const markAllNotificationsAsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setToasts((prev) => [
-      ...prev,
-      { id: 'toast-' + Date.now(), type: 'info', message: 'Semua notifikasi telah ditandai dibaca' }
-    ]);
-  }, []);
-
-  const clearAllNotifications = useCallback(() => {
-    setNotifications([]);
-    setToasts((prev) => [
-      ...prev,
-      { id: 'toast-' + Date.now(), type: 'info', message: 'Semua riwayat notifikasi telah dibersihkan' }
-    ]);
-  }, []);
-
-  const addNotification = useCallback((notif: Omit<DashboardNotification, 'id' | 'timestamp' | 'isRead'>) => {
-    const newNotif: DashboardNotification = {
-      ...notif,
-      id: `notif-${Date.now()}`,
-      timestamp: 'Baru saja',
-      isRead: false
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
-  }, []);
-
   const toggleDarkMode = () => {
     setIsDarkMode(!isDarkMode);
   };
-  const showToast = (message: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
-    const id = 'toast-' + Date.now();
-    setToasts((prev) => [...prev, { id, type, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, type === 'success' ? 4000 : 8000);
-  };
-
-  const dismissToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
   /**
    * Single place that decides what a write is allowed to claim.
    *
@@ -541,336 +440,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // browser no longer fabricates audit rows (the old code wrote a fake client
   // IP and a fake timestamp, which is worse than having no entry at all).
 
-  const addTransaction = async (tx: Omit<FinancialTransaction, 'id' | 'status' | 'refNumber'>) => {
-    const id = 'TRX-LOCAL-' + Date.now();
-    const refNumber =
-      (tx.type === 'Masuk' ? 'INV/' : 'EXP/') +
-      new Date().toISOString().slice(0, 10).replace(/-/g, '') +
-      '/' +
-      String(transactions.length + 1).padStart(3, '0');
-    const draft: FinancialTransaction = { ...tx, id, status: 'Pending', refNumber, pendingSync: true };
-    setTransactions((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateTransaction({
-      ...tx,
-      ref_number: refNumber,
-      // A treasurer records a transaction; approval is a separate decision.
-      status: 'Pending',
-      client_ref: id,
-    });
-
-    if (outcome.status === 'ok') {
-      const saved: FinancialTransaction = {
-        ...draft,
-        ...outcome.data,
-        id: String(outcome.data?.id ?? id),
-        pendingSync: false,
-      };
-      setTransactions((prev) => prev.map((t) => (t.id === id ? saved : t)));
-      addNotification({
-        title: 'Transaksi Menunggu Persetujuan',
-        message: `${tx.type === 'Masuk' ? 'Pemasukan' : 'Pengeluaran'} ${tx.accountName}: Rp ${tx.amount.toLocaleString('id-ID')} (${tx.description || tx.category})`,
-        type: 'keuangan',
-        actionTab: 'keuangan',
-        badge: tx.type === 'Masuk' ? 'Kas Masuk' : 'Kas Keluar'
-      });
-      showToast(
-        `Transaksi ${tx.type} sebesar Rp ${tx.amount.toLocaleString('id-ID')} tersimpan di server dan menunggu persetujuan.`,
-        'success'
-      );
-      return;
-    }
-
-    if (outcome.status === 'queued') {
-      setPendingSyncCount(outcome.queueSize);
-      showToast(
-        `Transaksi ${tx.type} baru tersimpan di perangkat ini dan BELUM masuk pembukuan server. Sinkronkan saat koneksi pulih.`,
-        'warning'
-      );
-      return;
-    }
-
-    setTransactions((prev) => prev.filter((t) => t.id !== id));
-    showToast(`Transaksi gagal disimpan: ${outcome.error}`, 'error');
-  };
-
-  const approveTransaction = async (id: string) => {
-    const target = transactions.find((t) => t.id === id);
-    if (!target) return;
-    if (target.pendingSync) {
-      showToast('Transaksi ini belum diterima server, jadi belum bisa disetujui.', 'error');
-      return;
-    }
-    try {
-      const res = await apiUpdateTransaction(target.id, { status: 'Approved' });
-      const updated = res?.data?.data ?? res?.data ?? res;
-      setTransactions((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, ...(updated && typeof updated === 'object' ? updated : {}), status: 'Approved' } : t))
-      );
-      addNotification({
-        title: 'Persetujuan Transaksi',
-        message: `Transaksi kas ${target.refNumber} telah disetujui oleh ${currentRole.toUpperCase()}.`,
-        type: 'keuangan',
-        actionTab: 'keuangan',
-        badge: 'Approved'
-      });
-      showToast(`Transaksi ${target.refNumber} disetujui dan tercatat di server.`, 'success');
-    } catch {
-      showToast('Persetujuan gagal dikirim ke server. Transaksi belum berubah status.', 'error');
-    }
-  };
-
-  const addCampaign = async (campaign: Omit<DonationCampaign, 'id' | 'collectedAmount' | 'donorCount'>) => {
-    const id = 'CMP-LOCAL-' + Date.now();
-    const draft: DonationCampaign = { ...campaign, id, collectedAmount: 0, donorCount: 0, pendingSync: true } as DonationCampaign;
-    setCampaigns((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateCampaign({ ...campaign, collected_amount: 0, donor_count: 0, client_ref: id });
-    if (outcome.status === 'ok') {
-      setCampaigns((prev) =>
-        prev.map((c) => (c.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id), pendingSync: false } : c))
-      );
-      showToast(`Campaign ${campaign.title} tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Campaign ${campaign.title} baru tersimpan di perangkat ini dan belum tampil di server.`,
-    });
-  };
-
-  const addDonorRecord = async (donor: Omit<DonorRecord, 'id' | 'date' | 'status'>) => {
-    const id = 'DNR-LOCAL-' + Date.now();
-    const date = new Date().toISOString().slice(0, 10);
-    const draft: DonorRecord = { ...donor, id, date, status: 'Verifikasi', pendingSync: true };
-    setDonorRecords((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateDonorRecord({ ...donor, date, status: 'Verifikasi', client_ref: id });
-
-    if (outcome.status === 'ok') {
-      setDonorRecords((prev) =>
-        prev.map((d) => (d.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id), pendingSync: false } : d))
-      );
-      // Campaign totals may only move once the server has the donor record.
-      setCampaigns((prev) =>
-        prev.map((c) =>
-          c.id === donor.campaignId
-            ? { ...c, collectedAmount: c.collectedAmount + donor.amount, donorCount: c.donorCount + 1 }
-            : c
-        )
-      );
-      addNotification({
-        title: 'Donasi Baru Tercatat',
-        message: `${donor.donorName} mendonasikan Rp ${donor.amount.toLocaleString('id-ID')} untuk ${donor.campaignTitle} via ${donor.method}.`,
-        type: 'donasi',
-        actionTab: 'donasi_ziswaf',
-        badge: donor.method
-      });
-      showToast(`Donasi Rp ${donor.amount.toLocaleString('id-ID')} dari ${donor.donorName} tersimpan di server dan menunggu verifikasi amil.`, 'success');
-      return;
-    }
-
-    if (outcome.status === 'queued') {
-      setPendingSyncCount(outcome.queueSize);
-      showToast(
-        `Donasi ${donor.donorName} baru tersimpan di perangkat ini, belum masuk pembukuan server, dan total campaign tidak diubah.`,
-        'warning'
-      );
-      return;
-    }
-
-    setDonorRecords((prev) => prev.filter((d) => d.id !== id));
-    showToast(`Donasi gagal disimpan: ${outcome.error}`, 'error');
-  };
-
-  const addQurbanParticipant = async (participant: Omit<QurbanParticipant, 'id' | 'couponCode' | 'isDistributed'>) => {
-    const id = 'QRB-LOCAL-' + Date.now();
-    const couponCode = 'KPN-' + participant.animalType.substring(0, 2).toUpperCase() + '-' + Math.floor(10 + Math.random() * 90);
-    const draft: QurbanParticipant = { ...participant, id, couponCode, isDistributed: false } as QurbanParticipant;
-    setQurbanParticipants((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateQurban({
-      ...participant,
-      coupon_code: couponCode,
-      is_distributed: false,
-      client_ref: id,
-    });
-    if (outcome.status === 'ok') {
-      setQurbanParticipants((prev) =>
-        prev.map((q) => (q.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : q))
-      );
-      showToast(`Pendaftaran Qurban ${participant.participantName} tersimpan di server. Kode kupon: ${couponCode}`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Pendaftaran Qurban ${participant.participantName} baru tersimpan di perangkat ini (kupon ${couponCode} belum sah sampai tersinkron).`,
-    });
-  };
-
-  const toggleQurbanDistributed = async (id: string) => {
-    const target = qurbanParticipants.find((q) => q.id === id);
-    if (!target) return;
-    try {
-      await apiToggleQurban(target.id);
-      setQurbanParticipants((prev) => prev.map((q) => (q.id === id ? { ...q, isDistributed: !q.isDistributed } : q)));
-      showToast('Status distribusi kupon Qurban tersimpan di server.', 'success');
-    } catch {
-      showToast('Status distribusi gagal disimpan ke server.', 'error');
-    }
-  };
-
-  const addInventoryItem = async (item: Omit<InventoryItem, 'id' | 'code' | 'qrCode'>) => {
-    const id = 'INV-LOCAL-' + Date.now();
-    const code = 'AST-' + item.category.substring(0, 3).toUpperCase() + '-' + new Date().getFullYear() + '-' + id.slice(-4);
-    const qrCode = 'QR-' + code;
-    const draft: InventoryItem = { ...item, id, code, qrCode };
-    setInventoryItems((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateInventory({ ...item, code, qr_code: qrCode, client_ref: id });
-    if (outcome.status === 'ok') {
-      setInventoryItems((prev) =>
-        prev.map((it) => (it.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : it))
-      );
-      showToast(`Barang inventaris ${item.name} tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Barang inventaris ${item.name} baru tersimpan di perangkat ini.`,
-    });
-  };
-
-  const addRoomBooking = async (booking: Omit<RoomBooking, 'id' | 'status'>) => {
-    const id = 'BKG-LOCAL-' + Date.now();
-    const draft: RoomBooking = { ...booking, id, status: 'Disetujui' } as RoomBooking;
-    setRoomBookings((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateRoomBooking({ ...booking, client_ref: id });
-    if (outcome.status === 'ok') {
-      setRoomBookings((prev) =>
-        prev.map((b) => (b.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : b))
-      );
-      showToast(`Booking ${booking.roomName} tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Booking ${booking.roomName} baru tersimpan di perangkat ini.`,
-    });
-  };
-
-  const addLetter = async (letter: Omit<OfficialLetter, 'id' | 'status'>) => {
-    const id = 'LTR-LOCAL-' + Date.now();
-    const draft: OfficialLetter = { ...letter, id, status: 'Diproses' } as OfficialLetter;
-    setLetters((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateLetter({ ...letter, client_ref: id });
-    if (outcome.status === 'ok') {
-      setLetters((prev) =>
-        prev.map((l) => (l.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : l))
-      );
-      addNotification({
-        title: 'Registrasi Surat Resmi',
-        message: `Surat ${letter.type} No. ${letter.letterNumber}: ${letter.subject} (${letter.senderOrRecipient}).`,
-        type: 'surat',
-        actionTab: 'surat_dokumen',
-        badge: letter.type
-      });
-      showToast(`Surat ${letter.type} nomor ${letter.letterNumber} tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Surat ${letter.type} nomor ${letter.letterNumber} baru tersimpan di perangkat ini.`,
-    });
-  };
-
-  const addKajianEvent = async (event: Omit<KajianEvent, 'id'>) => {
-    const id = 'KJ-LOCAL-' + Date.now();
-    const draft: KajianEvent = { ...event, id };
-    setKajianEvents((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateKajian({ ...event, client_ref: id });
-    if (outcome.status === 'ok') {
-      setKajianEvents((prev) =>
-        prev.map((k) => (k.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : k))
-      );
-      addNotification({
-        title: 'Agenda Kajian Baru',
-        message: `${event.title} bersama ${event.speaker} (${event.date} pk ${event.time}).`,
-        type: 'agenda',
-        actionTab: 'agenda_event',
-        badge: 'Kajian'
-      });
-      showToast(`Agenda Kajian "${event.title}" tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Agenda Kajian "${event.title}" baru tersimpan di perangkat ini.`,
-    });
-  };
-
-  const addArticle = async (art: Omit<CMSArticle, 'id' | 'views'>) => {
-    const id = 'ART-LOCAL-' + Date.now();
-    const draft: CMSArticle = { ...art, id, views: 0 };
-    setArticles((prev) => [draft, ...prev]);
-
-    const outcome = await apiCreateArticle({ ...art, views: 0, client_ref: id });
-    if (outcome.status === 'ok') {
-      setArticles((prev) =>
-        prev.map((a) => (a.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : a))
-      );
-      showToast(`Artikel "${art.title}" tersimpan di server.`, 'success');
-      return;
-    }
-    reportWrite(outcome, {
-      saved: '',
-      queued: `Artikel "${art.title}" baru tersimpan di perangkat ini.`,
-    });
-  };
-
-  const updateArticle = async (id: string, artData: Partial<CMSArticle>) => {
-    const previous = articles.find((a) => a.id === id);
-    setArticles((prev) => prev.map((a) => (a.id === id ? { ...a, ...artData } : a)));
-    try {
-      await apiUpdateArticleAPI(id, artData);
-      showToast('Perubahan artikel tersimpan di server.', 'success');
-    } catch {
-      if (previous) setArticles((prev) => prev.map((a) => (a.id === id ? previous : a)));
-      showToast('Perubahan artikel gagal disimpan ke server; perubahan dibatalkan.', 'error');
-    }
-  };
-
-  const deleteArticle = async (id: string) => {
-    const target = articles.find((a) => a.id === id);
-    try {
-      await apiDeleteArticle(id);
-      setArticles((prev) => prev.filter((a) => a.id !== id));
-      showToast('Artikel terhapus dari server.', 'info');
-    } catch {
-      setArticles((prev) => prev.filter((a) => a.id !== id));
-      showToast(
-        `Artikel ${target?.title || id} dihapus dari tampilan tetapi server menolak penghapusan. Muat ulang halaman untuk memastikan.`,
-        'error'
-      );
-    }
-  };
-
-  const togglePublishArticle = async (id: string) => {
-    const target = articles.find((a) => a.id === id);
-    if (!target) return;
-    const nextState = !target.isPublished;
-    setArticles((prev) => prev.map((a) => (a.id === id ? { ...a, isPublished: nextState } : a)));
-    try {
-      await apiUpdateArticleAPI(id, { isPublished: nextState });
-      showToast(`Status artikel diubah menjadi: ${nextState ? 'Diterbitkan' : 'Draft'} (tersimpan di server).`, 'info');
-    } catch {
-      setArticles((prev) => prev.map((a) => (a.id === id ? { ...a, isPublished: target.isPublished } : a)));
-      showToast('Status publikasi gagal disimpan ke server; perubahan dibatalkan.', 'error');
-    }
-  };
+  const {
+    addTransaction,
+    approveTransaction,
+    addCampaign,
+    addDonorRecord,
+    addQurbanParticipant,
+    toggleQurbanDistributed,
+    addInventoryItem,
+    addRoomBooking,
+    addLetter,
+    addKajianEvent,
+    addArticle,
+    updateArticle,
+    deleteArticle,
+    togglePublishArticle,
+  } = useDataActions({
+    transactions,
+    qurbanParticipants,
+    articles,
+    currentRole,
+    setTransactions,
+    setCampaigns,
+    setDonorRecords,
+    setQurbanParticipants,
+    setInventoryItems,
+    setRoomBookings,
+    setLetters,
+    setKajianEvents,
+    setArticles,
+    setPendingSyncCount,
+    showToast,
+    reportWrite,
+    addNotification,
+  });
 
   const openExportDocument = (title: string, data: any[]) => {
     setExportDocument({ title, data });
