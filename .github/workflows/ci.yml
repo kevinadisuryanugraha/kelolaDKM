@@ -56,3 +56,8 @@ jobs:
       - run: php artisan key:generate
       - run: php artisan migrate --force
       - run: php artisan test
+      # Bukti bahwa backup benar-benar bisa dipulihkan, bukan sekadar terbentuk.
+      - name: Drill restore backup
+        run: |
+          php artisan dkm:backup --retention-days=7
+          php artisan dkm:restore-drill

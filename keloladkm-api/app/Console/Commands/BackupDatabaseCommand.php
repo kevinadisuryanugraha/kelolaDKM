@@ -36,7 +36,21 @@ class BackupDatabaseCommand extends Command
             }
 
             $backupFile = "{$backupDir}/dkm_backup_{$timestamp}.sqlite";
-            File::copy($dbPath, $backupFile);
+
+            // VACUUM INTO menghasilkan snapshot konsisten tanpa menyalin file
+            // yang mungkin sedang ditulis. File::copy() bisa menyalin halaman
+            // setengah jadi bila ada penulisan bersamaan, dan backup yang rusak
+            // diam-diam baru ketahuan saat restore.
+            try {
+                $pdo = new \PDO('sqlite:'.$dbPath, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+                $statement = $pdo->prepare('VACUUM INTO ?');
+                $statement->execute([$backupFile]);
+                $pdo = null;
+            } catch (\Throwable $e) {
+                report($e);
+                $this->warn('⚠️  VACUUM INTO gagal, kembali ke salinan file biasa: '.$e->getMessage());
+                File::copy($dbPath, $backupFile);
+            }
         } else {
             // Generic fallback / MySQL dump placeholder
             $dbName = config("database.connections.{$connection}.database");

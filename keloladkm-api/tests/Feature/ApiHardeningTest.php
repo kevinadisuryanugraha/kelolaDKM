@@ -184,6 +184,10 @@ class ApiHardeningTest extends TestCase
 
     public function test_webhook_rejects_a_gross_amount_that_differs_from_the_donation(): void
     {
+        // Kunci harus diisi: dengan kunci kosong signature menjadi hash data
+        // publik, dan webhook sengaja menolak sebelum memeriksa nominal.
+        config(['services.midtrans.server_key' => 'test-server-key']);
+
         $campaign = $this->campaign();
 
         $donor = DonorRecord::create([

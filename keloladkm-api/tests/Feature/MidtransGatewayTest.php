@@ -172,6 +172,103 @@ class MidtransGatewayTest extends TestCase
         $this->assertSame('Diterima', $donor->refresh()->status);
     }
 
+    public function test_webhook_fails_closed_when_server_key_is_missing(): void
+    {
+        // With an empty key the signature becomes sha512(public data), so a
+        // forged notification would verify. The endpoint must reject instead.
+        config(['services.midtrans.server_key' => '']);
+
+        $donor = $this->createDonor(['order_id' => 'DON-NOKEY-abc', 'payment_status' => 'pending']);
+
+        $forged = hash('sha512', 'DON-NOKEY-abc' . '200' . '250000.00');
+
+        $this->postJson('/api/midtrans/webhook', [
+            'order_id' => 'DON-NOKEY-abc',
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'signature_key' => $forged,
+        ])->assertStatus(403);
+
+        $donor->refresh();
+        $this->assertSame('Verifikasi', $donor->status);
+        $this->assertSame('pending', $donor->payment_status);
+    }
+
+    public function test_webhook_rejects_gross_amount_mismatch(): void
+    {
+        $donor = $this->createDonor(['order_id' => 'DON-AMOUNT-abc', 'payment_status' => 'pending']);
+        $campaignId = $donor->donation_campaign_id;
+
+        // Signature valid, but the amount is not the one we recorded: a valid
+        // signature only proves Midtrans sent it, not what it is for.
+        $this->postWebhook([
+            'order_id' => 'DON-AMOUNT-abc',
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+        ])->assertStatus(422);
+
+        $donor->refresh();
+        $this->assertSame('Verifikasi', $donor->status);
+        $this->assertSame('pending', $donor->payment_status);
+
+        $campaign = DonationCampaign::find($campaignId);
+        $this->assertSame(1_000_000, $campaign->collected_amount);
+        $this->assertSame(4, $campaign->donor_count);
+    }
+
+    public function test_two_notifications_holding_stale_records_move_totals_once(): void
+    {
+        // Models the actual race: Midtrans retries (or sends capture and then
+        // settlement) while the first request is still in flight, so both
+        // handlers start from a record they read as 'pending'. Checking only
+        // the in-memory copy would count the donation twice.
+        $donor = $this->createDonor(['order_id' => 'DON-RACE-abc', 'payment_status' => 'pending']);
+        $campaignId = $donor->donation_campaign_id;
+
+        $first = DonorRecord::findOrFail($donor->id);
+        $second = DonorRecord::findOrFail($donor->id);
+        $this->assertSame('pending', $first->payment_status);
+        $this->assertSame('pending', $second->payment_status);
+
+        $service = app(\App\Services\MidtransService::class);
+        $service->applyWebhookStatus($first, 'settlement', 'accept');
+        $service->applyWebhookStatus($second, 'settlement', 'accept');
+
+        $campaign = DonationCampaign::find($campaignId);
+        $this->assertSame(1_250_000, $campaign->collected_amount);
+        $this->assertSame(5, $campaign->donor_count);
+        $this->assertSame('Diterima', $donor->refresh()->status);
+        $this->assertSame('settlement', $donor->payment_status);
+    }
+
+    public function test_capture_then_settlement_counts_the_donation_once(): void
+    {
+        $donor = $this->createDonor(['order_id' => 'DON-CAP-abc', 'payment_status' => 'pending']);
+        $campaignId = $donor->donation_campaign_id;
+
+        $payload = [
+            'order_id' => 'DON-CAP-abc',
+            'status_code' => '200',
+            'gross_amount' => '250000.00',
+            'fraud_status' => 'accept',
+        ];
+
+        $this->postWebhook($payload + ['transaction_status' => 'capture'])->assertOk();
+        $this->postWebhook($payload + ['transaction_status' => 'settlement'])->assertOk();
+
+        $campaign = DonationCampaign::find($campaignId);
+        $this->assertSame(1_250_000, $campaign->collected_amount);
+        $this->assertSame(5, $campaign->donor_count);
+
+        // capture disimpan sebagai settlement: kolomnya enum terbatas, dan
+        // keduanya sama-sama berarti uang sudah masuk.
+        $this->assertSame('settlement', $donor->refresh()->payment_status);
+    }
+
     public function test_webhook_expire_rejects_donation_without_campaign_change(): void
     {
         $donor = $this->createDonor(['order_id' => 'DON-4-abc', 'payment_status' => 'pending']);
