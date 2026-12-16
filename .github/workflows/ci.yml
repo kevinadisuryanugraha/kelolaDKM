@@ -56,6 +56,12 @@ jobs:
       - run: php artisan key:generate
       - run: php artisan migrate --force
       - run: php artisan test
+      # Baris tenant tanpa masjid_id tidak terlihat oleh scope, jadi tidak pernah
+      # muncul di bug report. Seeder harus menghasilkan data yang bersih.
+      - name: Audit tenant setelah seed
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan dkm:tenant-audit
       # Bukti bahwa backup benar-benar bisa dipulihkan, bukan sekadar terbentuk.
       - name: Drill restore backup
         run: |
