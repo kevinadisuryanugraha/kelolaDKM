@@ -18,6 +18,8 @@ import {
 import { DashboardSidebar } from './shell/DashboardSidebar';
 import { DashboardHeader } from './shell/DashboardHeader';
 import { DashboardStatusBar } from './shell/DashboardStatusBar';
+import { ApiStatusBanner } from './shell/ApiStatusBanner';
+import { useBackendStatus } from '../../hooks/useBackendStatus';
 import { DashboardMobileBar } from './shell/DashboardMobileBar';
 import { BackofficePanel, QuickActionsPanel } from './shell/DashboardPanels';
 import { buildDashboardNav, groupDashboardNav } from './shell/menu';
@@ -92,6 +94,9 @@ export const DashboardMain: React.FC = () => {
   const menuNav = buildDashboardNav(t).filter((item) => canRoleAccessTab(activeRole, item.id));
   const navGroups = groupDashboardNav(menuNav);
   const currentMenuLabel = menuNav.find((item) => item.id === dashboardSubTab)?.label || 'Dashboard Overview';
+  // Measured once per minute: the chrome and the offline banner both read this,
+  // so the dashboard never claims a connection it did not verify.
+  const backendStatus = useBackendStatus(60000);
 
   const accountsBalance = accounts.reduce((sum, a) => (a.type === 'Aset' ? sum + Number(a.balance) : sum), 0);
   // No fallback to MASJID_INFO.stats.totalKas: the leftover mock balance is not
@@ -175,6 +180,8 @@ export const DashboardMain: React.FC = () => {
             setDashboardPanel('export');
           }}
         />
+
+        <ApiStatusBanner status={backendStatus} onRetry={() => window.location.reload()} />
 
         {/* Main Content Scrollable Area */}
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 overflow-y-auto pb-28 lg:pb-8">
@@ -459,7 +466,10 @@ export const DashboardMain: React.FC = () => {
           </React.Suspense>
         </main>
 
-        <DashboardStatusBar roleLabel={ROLE_LABELS[activeRole] || activeRole.replace(/_/g, ' ')} />
+        <DashboardStatusBar
+          roleLabel={ROLE_LABELS[activeRole] || activeRole.replace(/_/g, ' ')}
+          status={backendStatus}
+        />
       </div>
 
       <DashboardMobileBar
