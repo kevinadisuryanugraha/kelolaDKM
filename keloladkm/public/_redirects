@@ -5,5 +5,5 @@
 # /jadwal-sholat shipped the home page's <title>, canonical and <noscript>
 # content. Every public route now has a real directory with index.html, so the
 # only path that needs the SPA shell is the private dashboard.
-/dashboard /index.html 200
-/dashboard/* /index.html 200
+/dashboard / 200
+/dashboard/* / 200

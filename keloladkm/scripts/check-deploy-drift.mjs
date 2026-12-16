@@ -67,6 +67,23 @@ if (!liveAsset) {
 rows.push(`bundle lokal : ${localAsset}`);
 rows.push(`bundle live  : ${liveAsset ?? '(tidak ada)'}`);
 
+// SPA entry: `/dashboard` must serve the shell, not bounce to the home page.
+// A 308 there came from rewriting to `/index.html`, which Pages canonicalises
+// to `/`; the fix was to rewrite to `/` directly. This check keeps it fixed.
+try {
+  const dashboard = await fetch(`${SITE}/dashboard`, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (dashboard.status !== 200) {
+    problems.push(`/dashboard — HTTP ${dashboard.status} (harus 200, bukan redirect)`);
+  } else {
+    rows.push('dashboard    : 200 (shell SPA)');
+  }
+} catch (error) {
+  problems.push(`/dashboard — request gagal: ${error?.message || error}`);
+}
+
 // Route parity: every prerendered route must answer 200 with its own <title>.
 const sitemap = path.join(dist, 'sitemap.xml');
 if (fs.existsSync(sitemap)) {
