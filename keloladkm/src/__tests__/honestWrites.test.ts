@@ -21,8 +21,17 @@ const APP_CONTEXT = [
   read('src/context/AppContext.tsx'),
   read('src/context/app/useDataActions.ts'),
 ].join('\n');
-const DASHBOARD = read('src/components/dashboard/DashboardMain.tsx');
-const KEUANGAN = read('src/components/dashboard/KeuanganModule.tsx');
+const DASHBOARD = [
+  read('src/components/dashboard/DashboardMain.tsx'),
+  read('src/components/dashboard/shell/DashboardPanels.tsx'),
+  read('src/components/dashboard/shell/DashboardSidebar.tsx'),
+].join('\n');
+// Modul keuangan dipecah: kolom tabel (termasuk label "Belum tersinkron") pindah
+// ke keuangan/columns.tsx, jadi guard membaca shell + kolom sekaligus.
+const KEUANGAN = [
+  read('src/components/dashboard/KeuanganModule.tsx'),
+  read('src/components/dashboard/keuangan/columns.tsx'),
+].join('\n');
 
 describe('mutation outcomes are explicit', () => {
   it('mutate() returns ok | queued | failed instead of null', () => {

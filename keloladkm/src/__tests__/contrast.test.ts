@@ -181,7 +181,7 @@ describe('source scan guards the regressions that already shipped', () => {
     // themes, so `text-slate-600 dark:text-slate-300` resolves to the light
     // value (#45556c) on a dark surface: 2.3:1. Axe caught it on /dashboard.
     const sidebar = fs
-      .readFileSync(path.join(srcRoot, 'components/dashboard/DashboardMain.tsx'), 'utf8')
+      .readFileSync(path.join(srcRoot, 'components/dashboard/shell/DashboardSidebar.tsx'), 'utf8')
       .replaceAll('\r\n', '\n');
     const lines = sidebar.split('\n');
     const asideStart = lines.findIndex((line) => line.includes('<aside'));
