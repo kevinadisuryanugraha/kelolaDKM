@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -51,12 +52,12 @@ class RoleSeeder extends Seeder
         // 2. Ketua DKM: approvals, finances, agenda, letters, and audit logs
         $ketuaPermissions = Permission::where(function ($q) {
             $q->where('name', 'like', 'transactions.%')
-              ->orWhere('name', 'like', 'budgets.%')
-              ->orWhere('name', 'like', 'letters.%')
-              ->orWhere('name', 'like', 'kajian.%')
-              ->orWhere('name', 'accounts.view')
-              ->orWhere('name', 'accounts.export')
-              ->orWhere('name', 'audit-logs.view');
+                ->orWhere('name', 'like', 'budgets.%')
+                ->orWhere('name', 'like', 'letters.%')
+                ->orWhere('name', 'like', 'kajian.%')
+                ->orWhere('name', 'accounts.view')
+                ->orWhere('name', 'accounts.export')
+                ->orWhere('name', 'audit-logs.view');
         })->get();
         Role::findByName('ketua_dkm')->syncPermissions($ketuaPermissions);
         Role::findByName('wakil_ketua')->syncPermissions($ketuaPermissions);
@@ -64,11 +65,11 @@ class RoleSeeder extends Seeder
         // 3. Bendahara: full financial, budgeting, donations, ziswaf, and qurban
         $bendaharaPermissions = Permission::where(function ($q) {
             $q->where('name', 'like', 'transactions.%')
-              ->orWhere('name', 'like', 'accounts.%')
-              ->orWhere('name', 'like', 'budgets.%')
-              ->orWhere('name', 'like', 'campaigns.%')
-              ->orWhere('name', 'like', 'donors.%')
-              ->orWhere('name', 'like', 'qurban.%');
+                ->orWhere('name', 'like', 'accounts.%')
+                ->orWhere('name', 'like', 'budgets.%')
+                ->orWhere('name', 'like', 'campaigns.%')
+                ->orWhere('name', 'like', 'donors.%')
+                ->orWhere('name', 'like', 'qurban.%');
         })->get();
         Role::findByName('bendahara')->syncPermissions($bendaharaPermissions);
 
@@ -79,17 +80,17 @@ class RoleSeeder extends Seeder
                 'accounts.view', 'accounts.export',
                 'budgets.view', 'budgets.export',
             ])
-            ->orWhere('name', 'like', 'campaigns.%')
-            ->orWhere('name', 'like', 'donors.%')
-            ->orWhere('name', 'like', 'qurban.%');
+                ->orWhere('name', 'like', 'campaigns.%')
+                ->orWhere('name', 'like', 'donors.%')
+                ->orWhere('name', 'like', 'qurban.%');
         })->get();
         Role::findByName('admin_keuangan')->syncPermissions($adminKeuanganPermissions);
 
         // 5. Sekretaris: letters, agenda/kajian, articles/CMS
         $sekretarisPermissions = Permission::where(function ($q) {
             $q->where('name', 'like', 'letters.%')
-              ->orWhere('name', 'like', 'kajian.%')
-              ->orWhere('name', 'like', 'articles.%');
+                ->orWhere('name', 'like', 'kajian.%')
+                ->orWhere('name', 'like', 'articles.%');
         })->get();
         Role::findByName('sekretaris')->syncPermissions($sekretarisPermissions);
 
@@ -110,7 +111,7 @@ class RoleSeeder extends Seeder
         // 9. Viewer / Auditor: read-only & export access to all modules
         $viewerPermissions = Permission::where(function ($q) {
             $q->where('name', 'like', '%.view')
-              ->orWhere('name', 'like', '%.export');
+                ->orWhere('name', 'like', '%.export');
         })->get();
         Role::findByName('viewer')->syncPermissions($viewerPermissions);
         Role::findByName('jamaah_donatur')->syncPermissions($viewerPermissions);
@@ -170,6 +171,8 @@ class RoleSeeder extends Seeder
             ],
         ];
 
+        $masjidId = DB::table('masjids')->orderBy('id')->value('id');
+
         foreach ($sampleUsers as $u) {
             $user = User::updateOrCreate(
                 ['email' => $u['email']],
@@ -179,6 +182,9 @@ class RoleSeeder extends Seeder
                     'phone' => $u['phone'],
                     'role' => $u['role'],
                     'department' => $u['department'],
+                    // Tanpa ini pengguna contoh tidak punya konteks masjid dan
+                    // terlempar ke masjid default saat request.
+                    'masjid_id' => $masjidId,
                 ]
             );
             $user->syncRoles([$u['role']]);
