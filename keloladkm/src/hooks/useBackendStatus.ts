@@ -39,5 +39,5 @@ export const BACKEND_STATUS_LABEL: Record<BackendStatus, string> = {
 export const BACKEND_STATUS_TONE: Record<BackendStatus, string> = {
   online: 'text-emerald-700 dark:text-emerald-400',
   offline: 'text-rose-600 dark:text-rose-400',
-  unknown: 'text-slate-500 dark:text-slate-600 dark:text-slate-300',
+  unknown: 'text-slate-500 dark:text-slate-300',
 };
