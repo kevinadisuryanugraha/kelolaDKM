@@ -1,11 +1,21 @@
 import { MASJID_INFO } from '../data/mockData';
 
+/** A row as handed to the exporter: any object whose values are printable. */
+export type ExportRow = Record<string, unknown>;
+
+export interface OfficialDocColumn {
+  key: string;
+  header: string;
+  align?: 'left' | 'center' | 'right';
+  format?: (val: unknown) => string;
+}
+
 export interface OfficialDocOptions {
   title: string;
   docNumber?: string;
   period?: string;
-  data: any[];
-  columns?: { key: string; header: string; align?: 'left' | 'center' | 'right'; format?: (val: any) => string }[];
+  data: object[];
+  columns?: OfficialDocColumn[];
   summary?: { label: string; value: string }[];
   signerLeft?: { title: string; name: string };
   signerRight?: { title: string; name: string };
@@ -30,17 +40,18 @@ export const printOfficialDocument = (opts: OfficialDocOptions) => {
   const docNumber = opts.docNumber || `0${Math.floor(Math.random() * 90 + 10)}/DKM-MNI/${new Date().getMonth() + 1}/${new Date().getFullYear()}`;
 
   // Build Table Headers & Rows
-  const cols = opts.columns || (opts.data.length > 0
-    ? Object.keys(opts.data[0]).slice(0, 6).map(k => ({
+  const rows = opts.data as ExportRow[];
+  const cols = opts.columns || (rows.length > 0
+    ? Object.keys(rows[0]).slice(0, 6).map(k => ({
         key: k,
         header: k.replace(/([A-Z])/g, ' $1').toUpperCase(),
-        align: (typeof opts.data[0][k] === 'number' ? 'right' : 'left') as 'left' | 'right'
+        align: (typeof rows[0][k] === 'number' ? 'right' : 'left') as 'left' | 'right'
       }))
     : []);
 
   const tableHeaderHtml = cols.map(c => `<th style="text-align: ${c.align || 'left'};">${c.header}</th>`).join('');
 
-  const tableRowsHtml = opts.data.map((row, idx) => {
+  const tableRowsHtml = rows.map((row) => {
     const cells = cols.map(c => {
       let val = row[c.key];
       if (c.format) {
@@ -562,16 +573,17 @@ export const printOfficialReceipt = (tx: {
 /**
  * Export data to CSV / Excel with UTF-8 BOM
  */
-export const downloadExcelCsv = (title: string, data: any[]) => {
+export const downloadExcelCsv = (title: string, data: object[]) => {
   if (!data || data.length === 0) {
     alert('Tidak ada data untuk di-export.');
     return;
   }
 
-  const keys = Object.keys(data[0]);
+  const rowsIn = data as ExportRow[];
+  const keys = Object.keys(rowsIn[0]);
   const headerRow = keys.map(k => `"${k.replace(/([A-Z])/g, ' $1').toUpperCase()}"`).join(',');
 
-  const rows = data.map(row => {
+  const rows = rowsIn.map(row => {
     return keys.map(k => {
       let val = row[k];
       if (val === null || val === undefined) val = '';

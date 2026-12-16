@@ -108,7 +108,9 @@ const RouteSync: React.FC = () => {
 
   // 1. Path (and legacy search params) → App state
   useEffect(() => {
-    const applyFromPath = (tab: string, sub: string) => {
+    // `tab` only ever comes from the two tabs the shell knows about; typing the
+    // parameter here keeps the setter honest instead of widening it to string.
+    const applyFromPath = (tab: 'public' | 'dashboard', sub: string) => {
       if (activeAppTab === tab && publicSubTab === sub) return;
       pathAppliedRef.current = `${tab}|${sub}`;
       if (activeAppTab !== tab) setActiveAppTab(tab);

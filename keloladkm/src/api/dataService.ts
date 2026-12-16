@@ -4,6 +4,7 @@
  */
 import * as api from './client';
 import { snakeToCamel, camelToSnake } from '../lib/utils';
+import { readEnvelope, type ApiPayload, type ApiRecord } from './payloads';
 import { isDemoModeEnabled } from '../lib/demoMode';
 import {
   FINANCIAL_TRANSACTIONS, COA_ACCOUNTS, BUDGET_PLANS,
@@ -43,12 +44,12 @@ const save = (key: string, data: unknown) => {
  * `fallback` mock is therefore only used in demo mode; every other build
  * degrades to the cached snapshot or to an empty list.
  */
-async function apiFirst<T>(apiCall: () => Promise<any>, storageKey: string, fallback: T): Promise<T> {
+async function apiFirst<T>(apiCall: () => Promise<unknown>, storageKey: string, fallback: T): Promise<T> {
   const staticFallback = (): T => (isDemoModeEnabled() ? fallback : ([] as unknown as T));
   try {
     const res = await apiCall();
     // Laravel returns snake_case; the frontend types use camelCase.
-    const data = snakeToCamel(res?.data?.data ?? res?.data ?? res);
+    const data = snakeToCamel(readEnvelope(res));
     if (Array.isArray(data)) { save(storageKey, data); return data as T; }
     if (data && typeof data === 'object') { save(storageKey, data); return data as T; }
     return load(storageKey, staticFallback());
@@ -86,9 +87,9 @@ export async function fetchAllDashboardData() {
 
 const PENDING_KEY = 'dkm_pending_mutations';
 
-type PendingMutation = { type: string; payload: any; queuedAt: number; clientId?: string };
+type PendingMutation = { type: string; payload: ApiPayload; queuedAt: number; clientId?: string };
 
-export type MutationOutcome<T = any> =
+export type MutationOutcome<T = ApiRecord> =
   | { status: 'ok'; data: T }
   | { status: 'queued'; queueSize: number }
   | { status: 'failed'; error: string };
@@ -110,7 +111,7 @@ export function describeMutationError(error: unknown): string {
 }
 
 export function getPendingMutations(): PendingMutation[] {
-  try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]') as PendingMutation[]; }
   catch { return []; }
 }
 
@@ -122,18 +123,18 @@ export function clearPendingMutations(): void {
   try { localStorage.removeItem(PENDING_KEY); } catch {}
 }
 
-function enqueueMutation(type: string, payload: any): void {
+function enqueueMutation(type: string, payload: ApiPayload): void {
   try {
     const queue = getPendingMutations();
-    queue.push({ type, payload, queuedAt: Date.now(), clientId: payload?.client_ref || payload?.clientRef });
+    queue.push({ type, payload, queuedAt: Date.now(), clientId: (payload.client_ref ?? payload.clientRef) as string | undefined });
     localStorage.setItem(PENDING_KEY, JSON.stringify(queue));
   } catch { /* quota exceeded */ }
 }
 
-async function mutate(type: string, apiCall: () => Promise<any>, payload: any): Promise<MutationOutcome> {
+async function mutate(type: string, apiCall: () => Promise<unknown>, payload: ApiPayload): Promise<MutationOutcome> {
   try {
     const res = await apiCall();
-    return { status: 'ok', data: snakeToCamel(res?.data?.data ?? res?.data ?? res) };
+    return { status: 'ok', data: snakeToCamel<ApiRecord>(readEnvelope(res)) };
   } catch (error) {
     const status = (error as { response?: { status?: number } })?.response?.status;
     // 4xx means the server understood and rejected it. Retrying the same payload
@@ -146,7 +147,7 @@ async function mutate(type: string, apiCall: () => Promise<any>, payload: any): 
   }
 }
 
-const MUTATION_HANDLERS: Record<string, (payload: any) => Promise<any>> = {
+const MUTATION_HANDLERS: Record<string, (payload: ApiPayload) => Promise<unknown>> = {
   transaction: (p) => api.createTransaction(camelToSnake(p)),
   campaign: (p) => api.createCampaign(camelToSnake(p)),
   donor_record: (p) => api.createDonorRecord(camelToSnake(p)),
@@ -155,6 +156,7 @@ const MUTATION_HANDLERS: Record<string, (payload: any) => Promise<any>> = {
   room_booking: (p) => api.createRoomBooking(camelToSnake(p)),
   letter: (p) => api.createLetter(camelToSnake(p)),
   kajian_event: (p) => api.createKajianEvent(camelToSnake(p)),
+  article: (p) => api.createArticle(camelToSnake(p)),
 };
 
 export async function flushPendingMutations(): Promise<{
@@ -187,13 +189,14 @@ export async function flushPendingMutations(): Promise<{
   return { syncedCount, remainingCount: remaining.length, syncedClientIds };
 }
 
-export const createTransaction = (data: any) => mutate('transaction', () => api.createTransaction(camelToSnake(data)), data);
-export const createCampaign = (data: any) => mutate('campaign', () => api.createCampaign(camelToSnake(data)), data);
-export const createDonorRecord = (data: any) => mutate('donor_record', () => api.createDonorRecord(camelToSnake(data)), data);
-export const createQurbanParticipant = (data: any) => mutate('qurban_participant', () => api.createQurbanParticipant(camelToSnake(data)), data);
-export const createInventoryItem = (data: any) => mutate('inventory_item', () => api.createInventoryItem(camelToSnake(data)), data);
-export const createRoomBooking = (data: any) => mutate('room_booking', () => api.createRoomBooking(camelToSnake(data)), data);
-export const createLetter = (data: any) => mutate('letter', () => api.createLetter(camelToSnake(data)), data);
-export const createKajianEvent = (data: any) => mutate('kajian_event', () => api.createKajianEvent(camelToSnake(data)), data);
+export const createTransaction = (data: ApiPayload) => mutate('transaction', () => api.createTransaction(camelToSnake(data)), data);
+export const createCampaign = (data: ApiPayload) => mutate('campaign', () => api.createCampaign(camelToSnake(data)), data);
+export const createDonorRecord = (data: ApiPayload) => mutate('donor_record', () => api.createDonorRecord(camelToSnake(data)), data);
+export const createQurbanParticipant = (data: ApiPayload) => mutate('qurban_participant', () => api.createQurbanParticipant(camelToSnake(data)), data);
+export const createInventoryItem = (data: ApiPayload) => mutate('inventory_item', () => api.createInventoryItem(camelToSnake(data)), data);
+export const createRoomBooking = (data: ApiPayload) => mutate('room_booking', () => api.createRoomBooking(camelToSnake(data)), data);
+export const createLetter = (data: ApiPayload) => mutate('letter', () => api.createLetter(camelToSnake(data)), data);
+export const createKajianEvent = (data: ApiPayload) => mutate('kajian_event', () => api.createKajianEvent(camelToSnake(data)), data);
+export const createArticle = (data: ApiPayload) => mutate('article', () => api.createArticle(camelToSnake(data)), data);
 
 export { STORAGE_KEYS, load, save };

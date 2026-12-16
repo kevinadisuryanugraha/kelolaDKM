@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   UserRole,
+  UserProfile,
   FinancialAccount,
   FinancialTransaction,
   BudgetPlan,
@@ -78,8 +79,8 @@ interface AppContextType {
   /** True when a live session was rejected (401); the login screen explains it. */
   sessionExpired: boolean;
   dismissSessionExpired: () => void;
-  authUser: any;
-  login: (user: any) => void;
+  authUser: UserProfile | null;
+  login: (user: UserProfile) => void;
   logout: () => void;
   
   // Role simulation
@@ -149,8 +150,8 @@ interface AppContextType {
   addNotification: (notif: Omit<DashboardNotification, 'id' | 'timestamp' | 'isRead'>) => void;
 
   // Document export page (never an overlay: the preview opens as its own page)
-  exportDocument: { title: string; data: any[] } | null;
-  openExportDocument: (title: string, data: any[]) => void;
+  exportDocument: { title: string; data: object[] } | null;
+  openExportDocument: (title: string, data: object[]) => void;
   closeExportDocument: () => void;
 
   // Public donation/zakat flows hand their selection to the checkout page.
@@ -187,7 +188,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // The Sanctum token now lives in an HttpOnly cookie, so it cannot be read (or
   // stolen) by page scripts. Nothing about the session is persisted in
   // localStorage; on load we ask the API who the cookie belongs to.
-  const [authUser, setAuthUser] = useState<any>(null);
+  const [authUser, setAuthUser] = useState<UserProfile | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   // Guards must not redirect on the first paint: the cookie session is
   // restored asynchronously, and bouncing /dashboard → /login before `getMe()`
@@ -221,7 +222,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveAppTab('public');
   }, []);
 
-  const login = (user: any) => {
+  const login = (user: UserProfile) => {
     setSessionExpired(false);
     hadSessionRef.current = true;
     setAuthUser(user);
@@ -387,7 +388,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearAll: clearAllNotifications,
     add: addNotification,
   } = useNotifications(showToast);
-  const [exportDocument, setExportDocument] = useState<{ title: string; data: any[] } | null>(null);
+  const [exportDocument, setExportDocument] = useState<{ title: string; data: object[] } | null>(null);
   const [donationTarget, setDonationTarget] = useState<DonationCampaign | null>(null);
   const [zakatDraft, setZakatDraft] = useState<{ type: string; total: number } | null>(null);
 
@@ -475,7 +476,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addNotification,
   });
 
-  const openExportDocument = (title: string, data: any[]) => {
+  const openExportDocument = (title: string, data: object[]) => {
     setExportDocument({ title, data });
   };
 

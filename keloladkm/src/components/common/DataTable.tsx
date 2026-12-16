@@ -44,8 +44,8 @@ export function DataTable<T>({
   const filteredData = useMemo(() => {
     if (!searchTerm.trim()) return data;
     const term = searchTerm.toLowerCase();
-    return data.filter((row: any) => {
-      return Object.values(row).some((val) => {
+    return data.filter((row) => {
+      return Object.values(row as Record<string, unknown>).some((val) => {
         if (val === null || val === undefined) return false;
         if (typeof val === 'object') return false;
         return String(val).toLowerCase().includes(term);
@@ -56,9 +56,9 @@ export function DataTable<T>({
   // 2. Sorting
   const sortedData = useMemo(() => {
     if (!sortKey) return filteredData;
-    return [...filteredData].sort((a: any, b: any) => {
-      const aVal = a[sortKey];
-      const bVal = b[sortKey];
+    return [...filteredData].sort((a, b) => {
+      const aVal = (a as Record<string, unknown>)[sortKey];
+      const bVal = (b as Record<string, unknown>)[sortKey];
       if (aVal === bVal) return 0;
       if (aVal === null || aVal === undefined) return 1;
       if (bVal === null || bVal === undefined) return -1;
@@ -196,7 +196,7 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              paginatedData.map((row: any, idx: number) => (
+              paginatedData.map((row, idx: number) => (
                 <tr
                   key={row[keyField] || idx}
                   onClick={() => onRowClick?.(row)}

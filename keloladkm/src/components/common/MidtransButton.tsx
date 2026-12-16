@@ -2,6 +2,44 @@ import React, { useEffect } from 'react';
 import { CreditCard, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
+/**
+ * What the Snap popup actually hands back. Kept loose on purpose: Midtrans adds
+ * fields per payment channel, so only the ones we act on are named.
+ */
+export interface MidtransResult {
+  order_id?: string;
+  transaction_status?: string;
+  status_code?: string;
+  status_message?: string;
+  [key: string]: unknown;
+}
+
+export interface SnapClient {
+  pay: (
+    transaction: Record<string, unknown>,
+    callbacks: {
+      onSuccess?: (result: MidtransResult) => void;
+      onPending?: (result: MidtransResult) => void;
+      onError?: (error: MidtransFailure) => void;
+      onClose?: () => void;
+    },
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    /** Injected by the Snap.js script tag in index.html. */
+    snap?: SnapClient;
+  }
+}
+
+/** Snap's onError payload is not the result object. */
+export interface MidtransFailure {
+  message?: string;
+  status_code?: string;
+  [key: string]: unknown;
+}
+
 interface MidtransButtonProps {
   amount: number;
   orderId: string;
@@ -9,9 +47,9 @@ interface MidtransButtonProps {
   customerEmail: string;
   customerPhone: string;
   itemName: string;
-  onSuccess?: (result: any) => void;
-  onPending?: (result: any) => void;
-  onError?: (error: any) => void;
+  onSuccess?: (result: MidtransResult) => void;
+  onPending?: (result: MidtransResult) => void;
+  onError?: (error: MidtransFailure) => void;
   className?: string;
 }
 
@@ -57,7 +95,7 @@ export const MidtransButton: React.FC<MidtransButtonProps> = ({
       return;
     }
 
-    const snap = (window as any).snap;
+    const snap = window.snap;
     if (!snap) {
       showToast('Sistem pembayaran sedang dimuat. Silakan coba beberapa saat lagi.', 'info');
       return;
@@ -74,9 +112,9 @@ export const MidtransButton: React.FC<MidtransButtonProps> = ({
         item_details: [{ id: orderId, price: amount, quantity: 1, name: itemName }],
       },
       {
-        onSuccess: (result: any) => onSuccess?.(result),
-        onPending: (result: any) => onPending?.(result),
-        onError: (error: any) => onError?.(error),
+        onSuccess: (result: MidtransResult) => onSuccess?.(result),
+        onPending: (result: MidtransResult) => onPending?.(result),
+        onError: (error: MidtransFailure) => onError?.(error),
         onClose: () => { /* user closed popup */ },
       }
     );

@@ -25,8 +25,13 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const t = (path: string): string => {
     const keys = path.split('.');
-    let value: any = translations[lang];
-    for (const k of keys) { if (value?.[k] !== undefined) value = value[k]; else return path; }
+    let value: unknown = translations[lang];
+    for (const k of keys) {
+      if (value === null || typeof value !== 'object') return path;
+      const next = (value as Record<string, unknown>)[k];
+      if (next === undefined) return path;
+      value = next;
+    }
     return String(value);
   };
 

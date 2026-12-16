@@ -431,7 +431,7 @@ export const DonasiZakatWakafQurbanModule: React.FC = () => {
                 <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                   {cmp.category}
                 </span>
-                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-mono">Hingga: {cmp.endDate}</span>
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-mono">Hingga: {cmp.deadline}</span>
               </div>
 
               <div>

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import api, {
   readCookie,
   XSRF_COOKIE,
@@ -14,14 +15,27 @@ import api, {
  */
 describe('session cookie handling', () => {
   const originalAdapter = api.defaults.adapter;
-  let seenConfig: any;
+  let seenConfig: InternalAxiosRequestConfig | null = null;
+
+  /** Stub adapter that records the outgoing config and answers 200. */
+  const adapterReturning = (data: unknown): AxiosAdapter =>
+    (async (config: InternalAxiosRequestConfig) => {
+      seenConfig = config;
+      return { data, status: 200, statusText: 'OK', headers: {}, config } as unknown as AxiosResponse;
+    }) as AxiosAdapter;
+
+  /** Stub adapter that fails the way an expired/absent cookie does. */
+  const adapterFailing = (message: string): AxiosAdapter =>
+    (async (config: InternalAxiosRequestConfig) => {
+      throw Object.assign(new Error(message), {
+        config,
+        response: { status: 401, data: { success: false }, headers: {}, config },
+      });
+    }) as AxiosAdapter;
 
   beforeEach(() => {
     seenConfig = null;
-    api.defaults.adapter = async (config: any) => {
-      seenConfig = config;
-      return { data: { success: true }, status: 200, statusText: 'OK', headers: {}, config } as any;
-    };
+    api.defaults.adapter = adapterReturning({ success: true });
   });
 
   afterEach(() => {
@@ -64,12 +78,7 @@ describe('session cookie handling', () => {
     const listener = vi.fn();
     window.addEventListener(SESSION_EXPIRED_EVENT, listener);
 
-    api.defaults.adapter = async (config: any) => {
-      const error: any = new Error('Unauthenticated');
-      error.config = config;
-      error.response = { status: 401, data: { success: false }, headers: {}, config };
-      throw error;
-    };
+    api.defaults.adapter = adapterFailing('Unauthenticated');
 
     await expect(getMe()).rejects.toBeTruthy();
     expect(listener).toHaveBeenCalledTimes(1);
@@ -81,12 +90,7 @@ describe('session cookie handling', () => {
     const listener = vi.fn();
     window.addEventListener(SESSION_EXPIRED_EVENT, listener);
 
-    api.defaults.adapter = async (config: any) => {
-      const error: any = new Error('Invalid credentials');
-      error.config = config;
-      error.response = { status: 401, data: { success: false }, headers: {}, config };
-      throw error;
-    };
+    api.defaults.adapter = adapterFailing('Invalid credentials');
 
     await expect(api.post('/login', { email: 'a@b.c', password: 'x' })).rejects.toBeTruthy();
     expect(listener).not.toHaveBeenCalled();

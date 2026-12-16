@@ -3,10 +3,15 @@ import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow, useAdvancedMarkerRef
 import { MASJID_INFO } from '../../data/mockData';
 import { MapPin, Navigation, ExternalLink, Phone, Clock, Key, ShieldCheck, Copy, Check } from 'lucide-react';
 
+declare global {
+  // Injected by the deployment when the key is not baked into the bundle.
+  // eslint-disable-next-line no-var
+  var GOOGLE_MAPS_PLATFORM_KEY: string | undefined;
+}
+
 const API_KEY =
-  process.env.GOOGLE_MAPS_PLATFORM_KEY ||
-  (import.meta as any).env?.VITE_GOOGLE_MAPS_PLATFORM_KEY ||
-  (globalThis as any).GOOGLE_MAPS_PLATFORM_KEY ||
+  import.meta.env.VITE_GOOGLE_MAPS_PLATFORM_KEY ||
+  globalThis.GOOGLE_MAPS_PLATFORM_KEY ||
   '';
 
 const hasValidKey = Boolean(API_KEY) && API_KEY !== 'YOUR_API_KEY';

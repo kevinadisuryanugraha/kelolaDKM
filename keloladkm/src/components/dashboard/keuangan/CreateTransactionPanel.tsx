@@ -30,6 +30,16 @@ export const CreateTransactionPanel: React.FC<CreateTransactionPanelProps> = ({ 
 
   const selectedCoa = accounts.find((c) => c.code === accountCode);
 
+  // COA separates income (4xx) from expense (5xx). Both `type` and the code
+  // prefix are checked: older rows only carry one of the two.
+  const isIncome = type === 'Masuk';
+  const matchesSide = (account: (typeof accounts)[number]) =>
+    isIncome
+      ? account.type === 'Penerimaan' || account.code.startsWith('4')
+      : account.type === 'Pengeluaran' || account.code.startsWith('5');
+  const incomeAccounts = accounts.filter(matchesSide);
+  const otherAccounts = accounts.filter((account) => !matchesSide(account));
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void onSubmit({
@@ -124,20 +134,16 @@ export const CreateTransactionPanel: React.FC<CreateTransactionPanelProps> = ({ 
                   className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
                   required
                 >
-                  {accounts
-                    .filter((c) => (type === 'Masuk' ? c.category === 'Pendapatan' || c.code.startsWith('4') : c.category === 'Beban' || c.code.startsWith('5')))
-                    .map((c) => (
-                      <option key={c.code} value={c.code}>
-                        [{c.code}] {c.name} — {c.category}
-                      </option>
-                    ))}
-                  {accounts
-                    .filter((c) => !(type === 'Masuk' ? c.category === 'Pendapatan' || c.code.startsWith('4') : c.category === 'Beban' || c.code.startsWith('5')))
-                    .map((c) => (
-                      <option key={c.code} value={c.code}>
-                        [{c.code}] {c.name} — {c.category}
-                      </option>
-                    ))}
+                  {incomeAccounts.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      [{c.code}] {c.name} — {c.type}
+                    </option>
+                  ))}
+                  {otherAccounts.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      [{c.code}] {c.name} — {c.type}
+                    </option>
+                  ))}
                 </select>
               </div>
 

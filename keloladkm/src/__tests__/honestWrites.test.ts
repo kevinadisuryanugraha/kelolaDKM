@@ -35,7 +35,7 @@ const KEUANGAN = [
 
 describe('mutation outcomes are explicit', () => {
   it('mutate() returns ok | queued | failed instead of null', () => {
-    expect(DATA_SERVICE).toContain("export type MutationOutcome<T = any> =");
+    expect(DATA_SERVICE).toContain('export type MutationOutcome<T = ApiRecord> =');
     expect(DATA_SERVICE).toContain("status: 'ok'");
     expect(DATA_SERVICE).toContain("status: 'queued'");
     expect(DATA_SERVICE).toContain("status: 'failed'");

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { ApiPayload, ApiQueryParams } from './payloads';
 
 /** API base URL, exported so health checks and messaging use one source. */
 export const API_BASE_URL: string =
@@ -98,14 +99,14 @@ export const getMe = () =>
   api.get('/me').then(r => r.data);
 
 // Financial
-export const getTransactions = (params?: any) =>
+export const getTransactions = (params?: ApiQueryParams): Promise<unknown> =>
   api.get('/financial-transactions', { params }).then(r => r.data);
 
-export const createTransaction = (data: any) =>
-  api.post('/financial-transactions', data).then(r => r.data);
+export const createTransaction = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/financial-transactions', payload).then(r => r.data);
 
-export const updateTransaction = (id: string | number, data: any) =>
-  api.put(`/financial-transactions/${id}`, data).then(r => r.data);
+export const updateTransaction = (id: string | number, payload: ApiPayload): Promise<unknown> =>
+  api.put(`/financial-transactions/${id}`, payload).then(r => r.data);
 
 export const getAccounts = () =>
   api.get('/financial-accounts').then(r => r.data);
@@ -117,21 +118,21 @@ export const getBudgets = () =>
 export const getCampaigns = () =>
   api.get('/donation-campaigns').then(r => r.data);
 
-export const createCampaign = (data: any) =>
-  api.post('/donation-campaigns', data).then(r => r.data);
+export const createCampaign = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/donation-campaigns', payload).then(r => r.data);
 
 export const getDonorRecords = () =>
   api.get('/donor-records').then(r => r.data);
 
-export const createDonorRecord = (data: any) =>
-  api.post('/donor-records', data).then(r => r.data);
+export const createDonorRecord = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/donor-records', payload).then(r => r.data);
 
 // Qurban
 export const getQurbanParticipants = () =>
   api.get('/qurban-participants').then(r => r.data);
 
-export const createQurbanParticipant = (data: any) =>
-  api.post('/qurban-participants', data).then(r => r.data);
+export const createQurbanParticipant = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/qurban-participants', payload).then(r => r.data);
 
 export const toggleQurbanDistributed = (id: string | number) =>
   api.patch(`/qurban-participants/${id}/toggle-distributed`).then(r => r.data);
@@ -140,15 +141,15 @@ export const toggleQurbanDistributed = (id: string | number) =>
 export const getInventoryItems = () =>
   api.get('/inventory-items').then(r => r.data);
 
-export const createInventoryItem = (data: any) =>
-  api.post('/inventory-items', data).then(r => r.data);
+export const createInventoryItem = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/inventory-items', payload).then(r => r.data);
 
 // Room bookings
 export const getRoomBookings = () =>
   api.get('/room-bookings').then(r => r.data);
 
-export const createRoomBooking = (data: any) =>
-  api.post('/room-bookings', data).then(r => r.data);
+export const createRoomBooking = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/room-bookings', payload).then(r => r.data);
 
 // Kajian
 export const getKajianEvents = () =>
@@ -158,25 +159,25 @@ export const getKajianEvents = () =>
 export const getPublicTransactions = () =>
   api.get('/financial-transactions/public').then(r => r.data);
 
-export const createKajianEvent = (data: any) =>
-  api.post('/kajian-events', data).then(r => r.data);
+export const createKajianEvent = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/kajian-events', payload).then(r => r.data);
 
 // Letters
 export const getLetters = () =>
   api.get('/official-letters').then(r => r.data);
 
-export const createLetter = (data: any) =>
-  api.post('/official-letters', data).then(r => r.data);
+export const createLetter = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/official-letters', payload).then(r => r.data);
 
 // CMS
 export const getArticles = () =>
   api.get('/cms-articles').then(r => r.data);
 
-export const createArticle = (data: any) =>
-  api.post('/cms-articles', data).then(r => r.data);
+export const createArticle = (payload: ApiPayload): Promise<unknown> =>
+  api.post('/cms-articles', payload).then(r => r.data);
 
-export const updateArticle = (id: string | number, data: any) =>
-  api.put(`/cms-articles/${id}`, data).then(r => r.data);
+export const updateArticle = (id: string | number, payload: ApiPayload): Promise<unknown> =>
+  api.put(`/cms-articles/${id}`, payload).then(r => r.data);
 
 export const deleteArticle = (id: string | number) =>
   api.delete(`/cms-articles/${id}`).then(r => r.data);

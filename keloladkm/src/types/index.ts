@@ -98,7 +98,12 @@ export interface DonorRecord {
   campaignId: string;
   campaignTitle: string;
   amount: number;
-  method: 'QRIS' | 'Transfer BSI' | 'Transfer Mandiri' | 'Cash / Tunai' | 'Transfer Muamalat';
+  /**
+   * 'QRIS', a `bank-<n>` id from config/payment.ts, or a free-text label for
+   * records entered by hand. The `string & {}` keeps the known values
+   * autocompleted without pretending the field is a closed set.
+   */
+  method: 'QRIS' | 'Cash / Tunai' | `bank-${number}` | (string & {});
   date: string;
   status: 'Verifikasi' | 'Diterima' | 'Ditolak';
   proofUrl?: string;

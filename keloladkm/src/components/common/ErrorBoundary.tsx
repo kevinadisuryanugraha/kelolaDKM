@@ -4,7 +4,7 @@ import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 interface Props { children: ReactNode; }
 interface State { hasError: boolean; error: Error | null; }
 
-export class ErrorBoundary extends (Component as any) {
+export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { hasError: false, error: null };
 
   static getDerivedStateFromError(error: Error): State {

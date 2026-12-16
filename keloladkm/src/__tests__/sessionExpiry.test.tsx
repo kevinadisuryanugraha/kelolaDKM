@@ -39,7 +39,7 @@ const Probe = () => {
       <button type="button" onClick={dismissSessionExpired}>
         dismiss
       </button>
-      <button type="button" onClick={() => login({ name: 'H. Rahmat Hidayat', role: 'bendahara' })}>
+      <button type="button" onClick={() => login({ id: 'u-1', name: 'H. Rahmat Hidayat', email: 'rahmat@dkm.id', phone: '', role: 'bendahara' })}>
         sign-in
       </button>
     </div>

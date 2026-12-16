@@ -10,6 +10,7 @@
 import { getPublicTransactions } from './client';
 import api from './client';
 import { snakeToCamel } from '../lib/utils';
+import { readEnvelope } from './payloads';
 import { FinancialTransaction, DonationCampaign, KajianEvent } from '../types';
 
 export enum PublicDataSource {
@@ -47,7 +48,7 @@ const saveCache = (key: string, data: unknown) => {
 async function fetchPublicList<T>(apiCall: () => Promise<any>, cacheKey: string): Promise<PublicResult<T>> {
   try {
     const res = await apiCall();
-    const data = snakeToCamel(res?.data?.data ?? res?.data ?? res);
+    const data = snakeToCamel(readEnvelope(res));
     if (Array.isArray(data)) {
       saveCache(cacheKey, data);
       return { items: data as T[], source: PublicDataSource.Api };
@@ -95,7 +96,7 @@ export function buildSummary(
     pemasukan,
     pengeluaran,
     campaignCount: campaigns.length,
-    donorCount: campaigns.reduce((a, c) => a + Number((c as any).donorCount || 0), 0),
+    donorCount: campaigns.reduce((a, c) => a + Number(c.donorCount || 0), 0),
     kajianCount: kajian.length,
   };
 }

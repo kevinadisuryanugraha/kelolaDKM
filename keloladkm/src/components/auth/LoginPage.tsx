@@ -82,16 +82,21 @@ export const LoginPage: React.FC = () => {
         return;
       }
       throw new Error('Fallback to local authentication');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as {
+        code?: string;
+        response?: { data?: { message?: string } };
+      };
       // SECURITY: mock/simulation login is ONLY allowed when demo mode is
       // explicitly enabled (dev server or VITE_DEMO_MODE=true). It must never
       // run in production — a failed API login must always surface an error.
       if (isDemoModeEnabled()) {
         const matchedDemo = demoAccounts.find((d) => d.email.toLowerCase() === email.toLowerCase());
         const mockUser = {
-          id: 1,
+          id: 'demo-1',
           name: matchedDemo ? matchedDemo.name : 'Pengurus DKM',
           email: email,
+          phone: '',
           role: matchedDemo ? matchedDemo.role : (selectedDemoRole || 'ketua_dkm')
         };
         setCurrentRole(mockUser.role as UserRole);

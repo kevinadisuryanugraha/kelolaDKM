@@ -21,12 +21,13 @@ import {
   createRoomBooking as apiCreateRoomBooking,
   createLetter as apiCreateLetter,
   createKajianEvent as apiCreateKajian,
+  createArticle as apiCreateArticle,
 } from '../../api/dataService';
 import type { MutationOutcome } from '../../api/dataService';
+import { readEnvelope } from '../../api/payloads';
 import {
   updateTransaction as apiUpdateTransaction,
   toggleQurbanDistributed as apiToggleQurban,
-  createArticle as apiCreateArticle,
   updateArticle as apiUpdateArticleAPI,
   deleteArticle as apiDeleteArticle,
 } from '../../api/client';
@@ -142,7 +143,7 @@ export function useDataActions(deps: DataActionDeps) {
     }
     try {
       const res = await apiUpdateTransaction(target.id, { status: 'Approved' });
-      const updated = res?.data?.data ?? res?.data ?? res;
+      const updated = readEnvelope(res);
       setTransactions((prev) =>
         prev.map((t) => (t.id === id ? { ...t, ...(updated && typeof updated === 'object' ? updated : {}), status: 'Approved' } : t))
       );
@@ -361,6 +362,13 @@ export function useDataActions(deps: DataActionDeps) {
       setArticles((prev) =>
         prev.map((a) => (a.id === id ? { ...draft, ...outcome.data, id: String(outcome.data?.id ?? id) } : a))
       );
+      addNotification({
+        title: 'Artikel CMS Baru',
+        message: `"${art.title}" tersimpan di server.`,
+        type: 'system',
+        actionTab: 'website_cms',
+        badge: 'CMS',
+      });
       showToast(`Artikel "${art.title}" tersimpan di server.`, 'success');
       return;
     }
