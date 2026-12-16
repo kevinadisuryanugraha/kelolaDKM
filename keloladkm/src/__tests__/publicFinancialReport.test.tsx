@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 
-const { fetchPublicTransactionsMock } = vi.hoisted(() => ({
+const { fetchPublicTransactionsMock, fetchPublicFundsMock } = vi.hoisted(() => ({
   fetchPublicTransactionsMock: vi.fn(),
+  fetchPublicFundsMock: vi.fn(),
 }));
 
 vi.mock('../api/publicDataService', () => ({
   fetchPublicTransactions: fetchPublicTransactionsMock,
+  fetchPublicFunds: fetchPublicFundsMock,
   PublicDataSource: { Api: 'api', Cache: 'cache', Unavailable: 'unavailable' },
 }));
 
@@ -33,6 +35,9 @@ describe('PublicFinancialReport — data provenance must be honest', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    // Default: rincian dana belum tersedia. Test yang peduli saldo per dana
+    // menyiapkan mock-nya sendiri.
+    fetchPublicFundsMock.mockResolvedValue({ funds: [], note: null, source: 'unavailable' });
   });
 
   afterEach(() => cleanup());
@@ -69,6 +74,39 @@ describe('PublicFinancialReport — data provenance must be honest', () => {
     await waitFor(() => {
       expect(screen.getByText(/Snapshot Cache/i)).toBeTruthy();
     });
+  });
+
+  it('renders per-fund balances and marks restricted funds', async () => {
+    fetchPublicTransactionsMock.mockResolvedValue({
+      transactions: [
+        { refNumber: 'INV/2026/010', date: '2026-01-10', type: 'Masuk', description: 'Infaq Jumat', amount: 250000, category: 'Infaq', accountName: 'Kas' },
+      ],
+      source: PublicDataSource.Api,
+    });
+    fetchPublicFundsMock.mockResolvedValue({
+      funds: [
+        { code: 'OPS', name: 'Kas Operasional', kind: 'operasional', restricted: false, balance: 750000 },
+        { code: 'ZAKAT', name: 'Zakat', kind: 'zakat', restricted: true, balance: 200000 },
+      ],
+      note: 'Saldo dari transaksi disetujui.',
+      source: 'api',
+    });
+
+    render(<PublicFinancialReport />);
+
+    await waitFor(() => expect(screen.getByTestId('fund-OPS')).toBeTruthy());
+    expect(screen.getByTestId('fund-OPS').textContent).toContain('750.000');
+    expect(screen.getByTestId('fund-ZAKAT').textContent).toContain('Terbatas');
+    expect(screen.queryByTestId('funds-empty')).toBeNull();
+  });
+
+  it('says the fund detail is unavailable instead of printing a zero balance', async () => {
+    fetchPublicTransactionsMock.mockResolvedValue({ transactions: [], source: PublicDataSource.Unavailable });
+
+    render(<PublicFinancialReport />);
+
+    await waitFor(() => expect(screen.getByTestId('funds-empty')).toBeTruthy());
+    expect(screen.getByTestId('funds-empty').textContent).toContain('belum tersedia');
   });
 
   it('shows an explicit unavailable state — never mock data — when API and cache are empty', async () => {

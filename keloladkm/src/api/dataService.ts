@@ -87,6 +87,17 @@ export async function fetchAllDashboardData() {
 
 const PENDING_KEY = 'dkm_pending_mutations';
 
+/**
+ * Hard ceiling for offline writes.
+ *
+ * Without one, a tablet left offline for a week fills localStorage until the
+ * quota error swallows new writes silently. At the limit the write is refused
+ * with a sentence the amil can act on; it is never dropped, and the oldest
+ * entry is never discarded to make room for a newer one — losing a recorded
+ * donation is worse than asking a human to sync.
+ */
+export const PENDING_LIMIT = 200;
+
 type PendingMutation = { type: string; payload: ApiPayload; queuedAt: number; clientId?: string };
 
 export type MutationOutcome<T = ApiRecord> =
@@ -123,12 +134,22 @@ export function clearPendingMutations(): void {
   try { localStorage.removeItem(PENDING_KEY); } catch {}
 }
 
-function enqueueMutation(type: string, payload: ApiPayload): void {
+function enqueueMutation(type: string, payload: ApiPayload): 'queued' | 'duplicate' | 'full' {
   try {
     const queue = getPendingMutations();
-    queue.push({ type, payload, queuedAt: Date.now(), clientId: (payload.client_ref ?? payload.clientRef) as string | undefined });
+    const clientId = (payload.client_ref ?? payload.clientRef) as string | undefined;
+
+    // Same idempotency key already waiting: a double tap must not become two
+    // rows on the server after the connection returns.
+    if (clientId && queue.some((item) => item.clientId === clientId)) return 'duplicate';
+    if (queue.length >= PENDING_LIMIT) return 'full';
+
+    queue.push({ type, payload, queuedAt: Date.now(), clientId });
     localStorage.setItem(PENDING_KEY, JSON.stringify(queue));
-  } catch { /* quota exceeded */ }
+    return 'queued';
+  } catch {
+    return 'full';
+  }
 }
 
 async function mutate(type: string, apiCall: () => Promise<unknown>, payload: ApiPayload): Promise<MutationOutcome> {
@@ -142,7 +163,20 @@ async function mutate(type: string, apiCall: () => Promise<unknown>, payload: Ap
     if (typeof status === 'number' && status >= 400 && status < 500) {
       return { status: 'failed', error: describeMutationError(error) };
     }
-    enqueueMutation(type, payload);
+
+    const queued = enqueueMutation(type, payload);
+    if (queued === 'full') {
+      return {
+        status: 'failed',
+        error: `Antrean offline penuh (${PENDING_LIMIT} catatan). Sinkronkan dulu saat sinyal kembali; catatan ini belum tersimpan.`,
+      };
+    }
+    if (queued === 'duplicate') {
+      // Already waiting with the same client_ref: report it as queued so the UI
+      // does not suggest pressing the button again.
+      return { status: 'queued', queueSize: getPendingMutations().length };
+    }
+
     return { status: 'queued', queueSize: getPendingMutations().length };
   }
 }

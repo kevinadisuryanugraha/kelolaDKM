@@ -31,6 +31,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Default Masjid
+    |--------------------------------------------------------------------------
+    |
+    | Masjid used when no authenticated user carries a masjid_id: public
+    | endpoints, artisan commands and the first boot. Set DEFAULT_MASJID_ID in
+    | production so a missing value never silently picks the wrong masjid.
+    |
+    */
+
+    'default_masjid_id' => env('DEFAULT_MASJID_ID'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Double-Submit CSRF
     |--------------------------------------------------------------------------
     |

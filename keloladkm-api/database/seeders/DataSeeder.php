@@ -9,6 +9,7 @@ use App\Models\DonationCampaign;
 use App\Models\DonorRecord;
 use App\Models\FinancialAccount;
 use App\Models\FinancialTransaction;
+use App\Models\Fund;
 use App\Models\InventoryItem;
 use App\Models\KajianEvent;
 use App\Models\OfficialLetter;
@@ -19,6 +20,8 @@ class DataSeeder extends Seeder
 {
     public function run(): void
     {
+        $operationalFundId = Fund::query()->where('code', 'OPS')->value('id');
+
         // COA Standar Riil Masjid Jami Nurul Iman
         foreach ([
             ['code' => '101.1', 'name' => 'Kas Tunai (Brankas DKM)', 'type' => 'Aset', 'balance' => 118_454],
@@ -94,6 +97,11 @@ class DataSeeder extends Seeder
             ['ref_number' => 'INV/20260610/001', 'date' => '2026-06-10', 'type' => 'Masuk', 'account_code' => '401.3', 'account_name' => 'Infaq & Sadakoh Donatur', 'description' => 'Kotak Amal Masjid Utama', 'amount' => 1_995_000, 'category' => 'Kotak Masjid', 'recorded_by' => 'T. Handoko', 'status' => 'Approved'],
             ['ref_number' => 'INV/20260605/001', 'date' => '2026-06-05', 'type' => 'Masuk', 'account_code' => '401.1', 'account_name' => 'Infaq Sholat Jumat', 'description' => 'Kotak Amal Sholat Jumat Bulan Juni', 'amount' => 3_008_500, 'category' => 'Infaq Jumat', 'recorded_by' => 'T. Handoko', 'status' => 'Approved'],
         ] as $tx) {
+            // Riwayat demo tidak punya pemisahan dana, jadi seluruhnya masuk ke
+            // kas operasional. Mengarang pembagian zakat/wakaf dari data lama
+            // akan menghasilkan laporan yang terlihat benar tetapi bohong.
+            $tx['fund_id'] = $operationalFundId;
+
             FinancialTransaction::create($tx);
         }
 

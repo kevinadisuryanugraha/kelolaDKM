@@ -9,6 +9,7 @@ use App\Http\Controllers\DonationCampaignController;
 use App\Http\Controllers\DonorRecordController;
 use App\Http\Controllers\FinancialAccountController;
 use App\Http\Controllers\FinancialTransactionController;
+use App\Http\Controllers\FundController;
 use App\Http\Controllers\InventoryItemController;
 use App\Http\Controllers\KajianEventController;
 use App\Http\Controllers\MidtransWebhookController;
@@ -28,6 +29,9 @@ Route::get('login', fn () => response()->json(['success' => false, 'message' => 
 Route::get('kajian-events', [KajianEventController::class, 'index']);
 Route::get('donation-campaigns', [DonationCampaignController::class, 'index']);
 Route::get('financial-transactions/public', [FinancialTransactionController::class, 'publicIndex']);
+// Per-fund balances are the answer to "where did the money go?", so they are
+// public on purpose. Only whitelisted aggregate fields are exposed.
+Route::get('funds/public', [FundController::class, 'publicSummary']);
 Route::get('cms-articles', [CMSArticleController::class, 'index']);
 Route::get('cms-articles/{article}', [CMSArticleController::class, 'show']);
 
@@ -50,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('financial-transactions', FinancialTransactionController::class);
         Route::apiResource('financial-accounts', FinancialAccountController::class);
         Route::apiResource('budget-plans', BudgetPlanController::class);
+        Route::get('funds', [FundController::class, 'index']);
     });
 
     // 2. Donations & ZISWAF

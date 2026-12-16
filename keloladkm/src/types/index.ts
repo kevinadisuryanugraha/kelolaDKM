@@ -67,6 +67,23 @@ export interface FinancialTransaction {
   refNumber: string;
   /** True while the record exists only in this browser (offline queue). */
   pendingSync?: boolean;
+  /** Fund this money belongs to. Omitted in older payloads. */
+  fundId?: number;
+}
+
+/**
+ * A fund is a purpose-bound pot of money. `restricted` marks money that may
+ * only be spent on its own purpose (zakat, wakaf), which is why it is shown to
+ * the public next to the amount instead of hidden in a footnote.
+ */
+export interface FundBalance {
+  id?: number;
+  code: string;
+  name: string;
+  kind: string;
+  restricted: boolean;
+  balance: number;
+  donationsRecorded?: number;
 }
 
 export interface BudgetPlan {

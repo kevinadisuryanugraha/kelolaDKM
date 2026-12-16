@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { fetchPublicTransactions, PublicDataSource } from '../../api/publicDataService';
-import { Download, TrendingUp, TrendingDown, DollarSign, WifiOff, Database, Radio } from 'lucide-react';
+import { fetchPublicTransactions, fetchPublicFunds, PublicDataSource } from '../../api/publicDataService';
+import { Download, TrendingUp, TrendingDown, DollarSign, WifiOff, Database, Radio, Lock, Unlock } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
 import { SimpleChart } from '../common/SimpleChart';
 import { GlassCard } from '../common/GlassCard';
 import { DataTable, DataTableColumn } from '../common/DataTable';
-import { FinancialTransaction } from '../../types';
+import { FinancialTransaction, FundBalance } from '../../types';
 
 const PROVENANCE_LABEL: Record<PublicDataSource, { text: string; icon: React.ReactNode; className: string }> = {
   [PublicDataSource.Api]: {
@@ -37,6 +37,8 @@ export const PublicFinancialReport: React.FC = () => {
   const [transactions, setTransactions] = useState<FinancialTransaction[]>([]);
   const [source, setSource] = useState<PublicDataSource>(PublicDataSource.Unavailable);
   const [isLoading, setIsLoading] = useState(true);
+  const [funds, setFunds] = useState<FundBalance[]>([]);
+  const [fundsSource, setFundsSource] = useState<PublicDataSource>(PublicDataSource.Unavailable);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +47,11 @@ export const PublicFinancialReport: React.FC = () => {
       setTransactions(tx);
       setSource(src);
       setIsLoading(false);
+    });
+    fetchPublicFunds().then(({ funds: rows, source: src }) => {
+      if (cancelled) return;
+      setFunds(rows);
+      setFundsSource(src);
     });
     return () => { cancelled = true; };
   }, []);
@@ -202,6 +209,64 @@ export const PublicFinancialReport: React.FC = () => {
           </div>
         </GlassCard>
       </div>
+
+      {/* Per-fund balances. A single cash total cannot answer "was zakat spent
+          on the electricity bill"; this section can. */}
+      <GlassCard className="p-6 sm:p-8 space-y-5" glow="slate" hoverEffect={false}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-lg text-slate-900 dark:text-white">Saldo per Dana</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+              Uang dipisah menurut peruntukannya. Dana terbatas hanya boleh dipakai untuk tujuannya.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            {fundsSource === PublicDataSource.Api && 'Realtime dari Server'}
+            {fundsSource === PublicDataSource.Cache && 'Snapshot Cache (terakhir berhasil)'}
+            {fundsSource === PublicDataSource.Unavailable && 'Data dana belum dapat dimuat'}
+          </span>
+        </div>
+
+        {funds.length === 0 ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300 font-medium" data-testid="funds-empty">
+            Rincian per dana belum tersedia. Angka tidak ditampilkan agar tidak ada saldo yang dikarang.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {funds.map((fund) => (
+              <div
+                key={fund.code}
+                data-testid={`fund-${fund.code}`}
+                className="p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 bg-white/70 dark:bg-slate-900/40 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">{fund.name}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      fund.restricted
+                        ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-600/40'
+                        : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-600/40'
+                    }`}
+                    title={fund.restricted ? 'Dana terbatas: hanya untuk peruntukannya' : 'Dana tidak terbatas'}
+                  >
+                    {fund.restricted ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                    {fund.restricted ? 'Terbatas' : 'Umum'}
+                  </span>
+                </div>
+                <div className="font-mono font-bold text-lg text-slate-900 dark:text-white tracking-tight">
+                  Rp {fund.balance.toLocaleString('id-ID')}
+                </div>
+                <p className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">{fund.code}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+          Saldo dihitung dari transaksi berstatus disetujui. Donasi yang sudah dijanjikan tetapi belum disetor
+          bendahara tidak dihitung sebagai uang kas.
+        </p>
+      </GlassCard>
 
       {/* Chart Section */}
       <GlassCard className="p-6 sm:p-8 space-y-6" glow="emerald" hoverEffect={false}>

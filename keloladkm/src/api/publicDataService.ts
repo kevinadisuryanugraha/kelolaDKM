@@ -11,7 +11,7 @@ import { getPublicTransactions } from './client';
 import api from './client';
 import { snakeToCamel } from '../lib/utils';
 import { readEnvelope } from './payloads';
-import { FinancialTransaction, DonationCampaign, KajianEvent } from '../types';
+import { FinancialTransaction, DonationCampaign, KajianEvent, FundBalance } from '../types';
 
 export enum PublicDataSource {
   Api = 'api',
@@ -28,6 +28,7 @@ const KEYS = {
   transactions: 'dkm_public_transactions',
   campaigns: 'dkm_public_campaigns',
   kajian: 'dkm_public_kajian',
+  funds: 'dkm_public_funds',
 };
 
 const loadCache = <T,>(key: string): T[] => {
@@ -72,6 +73,38 @@ export const fetchPublicCampaigns = (): Promise<PublicResult<DonationCampaign>> 
 
 export const fetchPublicKajian = (): Promise<PublicResult<KajianEvent>> =>
   fetchPublicList<KajianEvent>(() => api.get('/kajian-events'), KEYS.kajian);
+
+export interface PublicFundResult {
+  funds: FundBalance[];
+  note: string | null;
+  source: PublicDataSource;
+}
+
+/**
+ * Per-fund balances. The endpoint answers `{ funds, note, generated_at }`, not a
+ * bare list, so it cannot go through fetchPublicList. Same rule applies: no
+ * mock fallback — cache or an explicit unavailable state.
+ */
+export async function fetchPublicFunds(): Promise<PublicFundResult> {
+  try {
+    const envelope = snakeToCamel(readEnvelope(await api.get('/funds/public'))) as {
+      funds?: FundBalance[];
+      note?: string;
+    };
+    if (Array.isArray(envelope?.funds)) {
+      saveCache(KEYS.funds, envelope.funds);
+      return { funds: envelope.funds, note: envelope.note ?? null, source: PublicDataSource.Api };
+    }
+    return { funds: loadCache<FundBalance>(KEYS.funds), note: null, source: PublicDataSource.Cache };
+  } catch {
+    const cached = loadCache<FundBalance>(KEYS.funds);
+    return {
+      funds: cached,
+      note: null,
+      source: cached.length > 0 ? PublicDataSource.Cache : PublicDataSource.Unavailable,
+    };
+  }
+}
 
 /** Aggregate figures derived ONLY from published data. Null = not known. */
 export interface PublicSummary {
