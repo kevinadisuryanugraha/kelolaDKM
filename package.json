@@ -1,0 +1,8 @@
+{
+  "name": "kelola-dkm",
+  "private": true,
+  "description": "Shim so Cloudflare Pages' Git integration (which builds from the repo root) can build the Vite app that lives in keloladkm/. Local development and CI keep using keloladkm/ directly.",
+  "scripts": {
+    "build": "npm --prefix keloladkm ci && npm --prefix keloladkm run build"
+  }
+}
